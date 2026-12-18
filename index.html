@@ -281,6 +281,7 @@
         <div class="itemCard"><span class="ic">⚡</span><b>落雷</b><br>強い敵に雷が落ちて周りも巻き込む</div>
         <div class="itemCard"><span class="ic">🍕</span><b>ピザ爆弾</b><br>敵の頭上にピザが降って大爆発</div>
         <div class="itemCard"><span class="ic">🧲</span><b>磁石</b><br>アイテムと経験値の飴を遠くから吸い寄せる</div>
+        <div class="itemCard"><span class="ic">💚</span><b>HP自動回復</b><br>HPが少しずつ自動で回復し続ける（Lvで回復量UP）</div>
         <div class="itemCard"><span class="ic">⭐</span><b>育て方</b><br>同じ能力を重ねるとLv1→5で発数・威力・範囲UP、間隔DOWN</div>
       </div>
 
@@ -288,13 +289,13 @@
       <div class="itemGrid">
         <div class="itemCard"><span class="ic">🌿</span><b>リーフ</b><br>煙が増える（最大5WAY）</div>
         <div class="itemCard"><span class="ic">🚬</span><b>ジョイント</b><br>連射＆弾速アップ</div>
-        <div class="itemCard"><span class="ic">🍪</span><b>クッキー</b><br>ハイスコアアイテム！ スコア大量ボーナス（重ねるほど増える）</div>
+        <div class="itemCard"><span class="ic">🍪</span><b>クッキー</b><br>HPが少し回復する</div>
         <div class="itemCard"><span class="ic">🍄</span><b>キノコ</b><br>貫通する巨大煙弾（一定時間）</div>
         <div class="itemCard"><span class="ic">🌈</span><b>虹</b><br>レインボー煙で威力＆サイズ強化</div>
         <div class="itemCard"><span class="ic">🕶️</span><b>サングラス</b><br>バリアで完全防御（一定時間）</div>
         <div class="itemCard"><span class="ic">🍕</span><b>ピザ</b><br>Munchies! 敵弾全消去＋ザコ一掃</div>
         <div class="itemCard"><span class="ic">🧸</span><b>デッドベア</b><br>子機が一緒に攻撃（最大2体）</div>
-        <div class="itemCard"><span class="ic">💀</span><b>デッドスカル</b><br>レア！HPが大きく回復</div>
+        <div class="itemCard"><span class="ic">💀</span><b>デッドスカル</b><br>HPが全回復する</div>
         <div class="itemCard"><span class="ic">🍬</span><b>経験値の飴</b><br>ピンク1・青5・金10。近くで吸い寄せ、磁石で遠くからも</div>
         <div class="itemCard"><span class="ic">💥</span><b>コンボ</b><br>連続撃破でスコアUP、コンボがたまると連鎖爆発！</div>
       </div>
@@ -382,31 +383,31 @@ var memStore = {};
 function storeGet(k){ try { var v = localStorage.getItem(k); return v===null? (memStore[k]||null) : v; } catch(e){ return memStore[k]||null; } }
 function storeSet(k,v){ memStore[k]=v; try { localStorage.setItem(k,v); } catch(e){} }
 /* ---------------- difficulty modes ----------------
-   Shifted one step down (2026-12-19, Nightmare too hard / Easy still a
-   bit too hard): Normal = the old Easy balance, Hard = old Normal,
-   Nightmare = old Hard, and Easy is a new, gentler tier underneath
-   (roughly the same step below Normal as Normal sits below Hard:
-   enemy HP/spawn/damage/fire/boss HP and the score multiplier all
-   scaled down, hard enemy types rarer, special bullet patterns and
-   elites unlocked later, BGM a touch slower). Score multipliers
-   shift with the tiers. */
+   Shifted one step down again (2026-12-19, still too hard overall):
+   Normal = the old Easy balance, Hard = old Normal, Nightmare = old
+   Hard, and Easy is a new, gentler tier underneath (roughly the same
+   step below Normal as the old Easy sat below the old Normal: enemy
+   HP/spawn/damage/fire/boss HP and the score multiplier all scaled
+   down, hard enemy types rarer and unlocked a stage later, special
+   bullet patterns and elites unlocked later, BGM a touch slower).
+   Score multipliers shift with the tiers. */
 var DIFFS = {
   easy:      { id:'easy',      label:'Easy',      icon:'🌱',
+               hp:0.5, dmg:0.56, spawn:0.56, fire:0.61, bulletSpeed:0.81, bulletCount:0.64,
+               enemySpeed:0.88, bossHp:0.5, score:0.35, hardType:0.56, typeShift:-1, bpmAdd:-12,
+               tripleStage:12, spinnerStage:22, burstStage:24, spiralStage:17, eliteStage:16, summonExtraStage:22 },
+  normal:    { id:'normal',    label:'Normal',    icon:'💨',
                hp:0.7, dmg:0.75, spawn:0.75, fire:0.78, bulletSpeed:0.9, bulletCount:0.8,
                enemySpeed:0.94, bossHp:0.7, score:0.6, hardType:0.75, typeShift:0, bpmAdd:-6,
                tripleStage:10, spinnerStage:18, burstStage:20, spiralStage:14, eliteStage:14, summonExtraStage:18 },
-  normal:    { id:'normal',    label:'Normal',    icon:'💨',
+  hard:      { id:'hard',      label:'Hard',      icon:'🔥',
                hp:1, dmg:1, spawn:1, fire:1, bulletSpeed:1, bulletCount:1,
                enemySpeed:1, bossHp:1, score:1, hardType:1, typeShift:0, bpmAdd:0,
                tripleStage:8, spinnerStage:14, burstStage:16, spiralStage:11, eliteStage:12, summonExtraStage:14 },
-  hard:      { id:'hard',      label:'Hard',      icon:'🔥',
+  nightmare: { id:'nightmare', label:'Nightmare', icon:'💀',
                hp:1.45, dmg:1.35, spawn:1.35, fire:1.30, bulletSpeed:1.12, bulletCount:1.25,
                enemySpeed:1.07, bossHp:1.5, score:1.6, hardType:1.35, typeShift:1, bpmAdd:6,
-               tripleStage:6, spinnerStage:10, burstStage:12, spiralStage:8, eliteStage:10, summonExtraStage:10 },
-  nightmare: { id:'nightmare', label:'Nightmare', icon:'💀',
-               hp:2.1, dmg:1.75, spawn:1.75, fire:1.65, bulletSpeed:1.25, bulletCount:1.5,
-               enemySpeed:1.15, bossHp:2.3, score:2.5, hardType:1.7, typeShift:2, bpmAdd:12,
-               tripleStage:4, spinnerStage:7, burstStage:9, spiralStage:6, eliteStage:8, summonExtraStage:1 }
+               tripleStage:6, spinnerStage:10, burstStage:12, spiralStage:8, eliteStage:10, summonExtraStage:10 }
 };
 var DIFF_IDS = ['easy','normal','hard','nightmare'];
 var selectedDiff = storeGet('bong2_diff');
@@ -431,7 +432,7 @@ function renderDiffUI(){
 
 /* ---------------- best records & ranking (per difficulty) ---------------- */
 var bests = {}, rankings = {};
-DIFF_IDS.forEach(function(id){ bests[id] = { score:0, stage:0, level:0 }; rankings[id] = []; });
+DIFF_IDS.forEach(function(id){ bests[id] = { score:0, stage:0, level:0, combo:0 }; rankings[id] = []; });
 function saveRankings(){ storeSet('bong2_ranking_v2', JSON.stringify(rankings)); }
 function saveBests(){ storeSet('bong2_best_v2', JSON.stringify(bests)); }
 (function loadRecords(){
@@ -450,7 +451,7 @@ function saveBests(){ storeSet('bong2_best_v2', JSON.stringify(bests)); }
     if (rawB) {
       var ob = JSON.parse(rawB);
       DIFF_IDS.forEach(function(id){
-        if (ob && ob[id]) bests[id] = { score:ob[id].score|0, stage:ob[id].stage|0, level:ob[id].level|0 };
+        if (ob && ob[id]) bests[id] = { score:ob[id].score|0, stage:ob[id].stage|0, level:ob[id].level|0, combo:ob[id].combo|0 };
       });
     }
   } catch(e){}
@@ -458,7 +459,7 @@ function saveBests(){ storeSet('bong2_best_v2', JSON.stringify(bests)); }
     /* migrate the pre-difficulty records into Normal */
     var oldBest = { score: parseInt(storeGet('bong2_best_score')||'0',10)||0,
                     stage: parseInt(storeGet('bong2_best_stage')||'0',10)||0,
-                    level: parseInt(storeGet('bong2_best_level')||'0',10)||0 };
+                    level: parseInt(storeGet('bong2_best_level')||'0',10)||0, combo:0 };
     bests.normal = oldBest;
     try {
       var raw = storeGet('bong2_ranking_v1');
@@ -496,7 +497,8 @@ function rankingHTML(modeId, highlightId){
     return '<div class="rankRow' + (highlightId && r.id===highlightId ? ' me' : '') + '">' +
       '<span class="rk">' + (medals[i] || (i+1)+'位') + '</span>' +
       '<span class="sc">' + r.score.toLocaleString() + '点</span>' +
-      '<span class="meta">' + DIFFS[modeId].label + '・STAGE ' + r.stage + ' ／ Lv' + r.level + '</span>' +
+      '<span class="meta">' + DIFFS[modeId].label + '・STAGE ' + r.stage + ' ／ Lv' + r.level +
+        (typeof r.combo === 'number' ? ' ／ 💥最大' + r.combo + 'コンボ' : '') + '</span>' +
       '<span class="dt">' + fmtDate(r.date) + '</span></div>';
   }).join('');
 }
@@ -546,7 +548,7 @@ function onResetTap(btn){
   resetArmedBtn = null;
   btn.classList.remove('armed');
   rankings[mode] = [];
-  bests[mode] = { score:0, stage:0, level:0 };
+  bests[mode] = { score:0, stage:0, level:0, combo:0 };
   saveRankings(); saveBests();
   if (mode === 'normal') {
     storeSet('bong2_ranking_v1', '[]');
@@ -585,13 +587,22 @@ function onResetTap(btn){
    rebuilds the context if it still refuses to run; the FIRST trusted
    tap after returning rebuilds a non-running context right inside the
    gesture; a watchdog detects a frozen clock / long non-running state.
-   All sound is synthesized, so rebuilding loses nothing. */
+   All sound is synthesized, so rebuilding loses nothing.
+   Pause-then-leave is the sneaky case: while paused (or on the title)
+   nothing is audible, so a context that merely *reports* "running" on
+   return proves nothing — iOS can leave it running-but-inaudible with
+   a dead audio session. The away/needs-gesture flags therefore stay
+   set while paused/title, out-of-gesture recovery never clears them
+   or rebuilds, and the "つづける" tap itself force-rebuilds the whole
+   context inside its gesture (bypassing the rebuild cooldown), resets
+   gains, replays the silent loop, restarts the BGM scheduler and
+   plays a short jingle, so BGM and SFX both come back. */
 var AC = null, masterGain = null, musicGain = null, sfxGain = null, compNode = null;
 var soundOn = true, musicTimer = null, beat = 0, nextNoteTime = 0;
 var lastSchedTick = 0, lastWatchdog = 0, audioRecoverTries = 0;
 var audioNeedsGesture = false, audioCheckTimer = null, audioToastShown = false;
 var silentEl = null, silentUrl = null, audioSessionOk = false;
-var audioWasAway = false, audioEverRan = false, lastRebuildAt = 0;
+var audioWasAway = false, audioEverRan = false, lastRebuildAt = 0, lastGestureRebuildAt = 0;
 var recoveryTimers = [], resumePendingCtx = null, resumePendingAt = 0;
 var clockCtx = null, clockSample = null, clockSampleAt = 0, notRunningSince = 0;
 /* Loud enough for a phone speaker; a compressor on the master bus keeps
@@ -661,6 +672,13 @@ function markAudioRunning(){
   audioEverRan = true; audioNeedsGesture = false; audioWasAway = false;
   audioRecoverTries = 0; notRunningSince = 0;
 }
+/* Sound is only verifiable while actually playing. While paused/title,
+   a "running" context may still be inaudible (dead iOS session), so
+   recovery must not clear the away flags there — the next trusted tap
+   (つづける / start) force-rebuilds inside its gesture instead. */
+function audioStateAudible(){
+  return (typeof state !== 'undefined') && (state === 'playing' || state === 'levelup');
+}
 function initAudio(){
   if (AC && AC.state !== 'closed') return true;
   try {
@@ -690,7 +708,9 @@ function initAudio(){
         if (ctx !== AC) return;
         if (ctx.state === 'running') {
           var wasAway = audioWasAway;
-          markAudioRunning();
+          /* paused/title: "running" is unverifiable, keep the away flag
+             so the つづける/start tap still force-rebuilds in-gesture */
+          if (audioStateAudible()) markAudioRunning(); else audioEverRan = true;
           applyGainLevels();
           if (wasAway) restartMusicScheduler();
           syncSoundUI();
@@ -735,7 +755,10 @@ function scheduleAudioCheck(){
   clearTimeout(audioCheckTimer);
   audioCheckTimer = setTimeout(function(){
     if (!soundOn || !AC) return;
-    if (AC.state === 'running') { markAudioRunning(); syncSoundUI(); return; }
+    if (AC.state === 'running') {
+      if (audioStateAudible()) markAudioRunning(); /* paused: keep flags for the resume tap */
+      syncSoundUI(); return;
+    }
     /* resume() did not take: next tap rebuilds the context in-gesture */
     audioNeedsGesture = true;
     syncSoundUI();
@@ -752,19 +775,24 @@ function scheduleAudioCheck(){
    rebuild that starts suspended still gets rebuilt again inside the
    next tap. Callers enforce the ~900ms cooldown so touchend+click of
    one tap cannot rebuild twice. */
-function rebuildAudioInGesture(){
+function rebuildAudioInGesture(inGesture){
   var old = AC;
   AC = null; masterGain = musicGain = sfxGain = compNode = null;
   resumePendingCtx = null; clockCtx = null; clockSample = null;
   lastRebuildAt = Date.now();
+  /* only in-gesture rebuilds start the anti-double-rebuild cooldown, so
+     an out-of-gesture recovery rebuild can never block the つづける tap */
+  if (inGesture) lastGestureRebuildAt = lastRebuildAt;
   if (musicTimer) { clearInterval(musicTimer); musicTimer = null; }
   if (old && old.close) { try { var cp = old.close(); if (cp && cp.catch) cp.catch(function(){}); } catch(e){} }
   setPlaybackSession();
   if (!initAudio()) { audioNeedsGesture = true; syncSoundUI(); return false; }
   applyGainLevels();
   startSilentLoop(true); /* reactivate a session another app may hold */
-  if (AC.state === 'running') {
+  if (AC.state === 'running' && (inGesture || audioStateAudible())) {
     markAudioRunning();
+  } else if (AC.state === 'running') {
+    audioEverRan = true; /* running but unverifiable (paused): keep flags */
   } else {
     audioNeedsGesture = true;
     try { var pr = AC.resume(); if (pr && pr.catch) pr.catch(function(){}); } catch(e){}
@@ -780,7 +808,10 @@ function rebuildAudioInGesture(){
    restarts from "now" so music is actually queued again. */
 function tryResumeAudio(){
   if (!AC || !soundOn) return;
-  if (AC.state === 'running') { markAudioRunning(); return; }
+  if (AC.state === 'running') {
+    if (audioStateAudible()) markAudioRunning(); /* paused: keep flags for the resume tap */
+    return;
+  }
   if (AC.state === 'closed') { audioNeedsGesture = true; return; }
   var now = Date.now();
   if (resumePendingCtx === AC && now - resumePendingAt < 1200) return;
@@ -791,7 +822,7 @@ function tryResumeAudio(){
     if (pr && pr.then) pr.then(function(){
       if (resumePendingCtx === ctx) resumePendingCtx = null;
       if (ctx === AC && ctx.state === 'running' && soundOn) {
-        markAudioRunning();
+        if (audioStateAudible()) markAudioRunning(); else audioEverRan = true;
         applyGainLevels();
         restartMusicScheduler();
         syncSoundUI();
@@ -819,41 +850,65 @@ function reviveAudio(fromGesture, trusted){
     if (!initAudio()) return false;
   }
   applyGainLevels();
+  setPlaybackSession();
+  /* Away / known-failure evidence + a trusted tap: rebuild right now
+     inside this gesture — even if the context reports "running",
+     because after leaving while paused it can be running-but-inaudible
+     (dead iOS session) and resume() on it changes nothing. The
+     cooldown (in-gesture rebuilds only) stops touchend+click of one
+     tap rebuilding twice; the later event just resumes the fresh
+     context inside its own gesture. */
+  if (trusted && fromGesture && (audioNeedsGesture || audioWasAway) &&
+      Date.now() - lastGestureRebuildAt > 900) {
+    return rebuildAudioInGesture(true);
+  }
   if (AC.state === 'running') {
-    var wasAway = audioWasAway;
-    markAudioRunning();
-    if (fromGesture) startSilentLoop(wasAway);
+    /* Flags still set here means either no trusted gesture yet (keep
+       them for the つづける/start tap) or we just rebuilt in this very
+       tap and the fresh context is running (trust it, clear them). */
+    if (!audioWasAway && !audioNeedsGesture) markAudioRunning();
+    else if (trusted && fromGesture) markAudioRunning();
+    if (fromGesture) startSilentLoop(true);
     syncSoundUI();
     restartMusicScheduler();
     return true;
   }
-  /* Context is 'suspended' / 'interrupted' / 'closed' (iOS). First
-     trusted tap after returning — or after a known failure, or when
-     iOS outright interrupted/closed it — rebuilds right now inside
-     this gesture instead of a resume() iOS may silently ignore and
-     waiting for a second tap. The cooldown stops touchend+click of
-     one tap rebuilding twice; the later event just resumes the fresh
-     context inside its own gesture. */
-  if (trusted && (audioNeedsGesture || audioWasAway ||
-                  AC.state === 'interrupted' || AC.state === 'closed')) {
-    if (Date.now() - lastRebuildAt > 900) return rebuildAudioInGesture();
+  /* Context is 'suspended' / 'interrupted' / 'closed' (iOS). A trusted
+     tap rebuilds instead of a resume() iOS may silently ignore. */
+  if (trusted && fromGesture &&
+      (AC.state === 'interrupted' || AC.state === 'closed') &&
+      Date.now() - lastGestureRebuildAt > 900) {
+    return rebuildAudioInGesture(true);
   }
-  setPlaybackSession();
   try {
     var pr = AC.resume();
     if (pr && pr.then) pr.then(function(){
       if (AC && AC.state === 'running' && soundOn) {
-        markAudioRunning();
+        if (audioStateAudible()) markAudioRunning(); else audioEverRan = true;
         applyGainLevels();
         syncSoundUI();
         restartMusicScheduler();
       }
     }, function(){ audioNeedsGesture = true; syncSoundUI(); });
   } catch(e){ audioNeedsGesture = true; }
-  if (fromGesture) { unlockTick(); startSilentLoop(); }
+  if (fromGesture) { unlockTick(); startSilentLoop(true); }
   restartMusicScheduler(); /* no-op scheduling until running; keeps times fresh */
   scheduleAudioCheck();
   return true;
+}
+/* The つづける / start tap: if there is any doubt about the sound
+   (no context, not running, was away, known failure), force-rebuild
+   the whole context inside this gesture, bypassing the cooldown —
+   this tap is the one moment iOS user activation is guaranteed.
+   Returns true when it rebuilt. */
+function forceAudioInGesture(){
+  if (!soundOn) return false;
+  if (!AC || AC.state !== 'running' || audioWasAway || audioNeedsGesture) {
+    rebuildAudioInGesture(true);
+    return true;
+  }
+  reviveAudio(true, true);
+  return false;
 }
 /* Short audible jingle scheduled directly (not via sfx(), which drops
    sounds while suspended): if the context is still unlocking, the notes
@@ -889,7 +944,7 @@ function audioWatchdog(){
       if (advanced < 0.05) {
         audioNeedsGesture = true;
         tryResumeAudio();
-        if (audioEverRan && Date.now() - lastRebuildAt > 1500) rebuildAudioInGesture();
+        if (audioEverRan && Date.now() - lastRebuildAt > 1500) rebuildAudioInGesture(false);
         return;
       }
     } else if (clockCtx !== AC || clockSample === null) {
@@ -1005,6 +1060,25 @@ function sfx(name){
   else if (name==='boom'){ tone(180, t, 0.28, 'square', 0.14, sfxGain, 46); noiseHit(t, 0.3, 0.16, 500); [880,1175,1568].forEach(function(f,i){ tone(f, t+i*0.04, 0.12, 'square', 0.05); }); }
   else if (name==='combo'){ [1047,1319,1568,2093].forEach(function(f,i){ tone(f, t+i*0.045, 0.13, 'square', 0.09); }); }
   else if (name==='hurt'){ tone(330, t, 0.2, 'square', 0.13, sfxGain, 82); noiseHit(t,0.12,0.1,700); }
+  else if (name==='ouch'){
+    /* voice-like "Ouch!": sawtooth through a sweeping bandpass, pitch
+       pops up on the "Ou-" then drops into a breathy "-ch" noise burst */
+    var o = AC.createOscillator(), f = AC.createBiquadFilter(), g = AC.createGain();
+    o.type = 'sawtooth';
+    o.frequency.setValueAtTime(540, t);
+    o.frequency.exponentialRampToValueAtTime(920, t+0.07);
+    o.frequency.exponentialRampToValueAtTime(210, t+0.24);
+    f.type = 'bandpass'; f.Q.value = 2.2;
+    f.frequency.setValueAtTime(850, t);
+    f.frequency.exponentialRampToValueAtTime(1400, t+0.07);
+    f.frequency.exponentialRampToValueAtTime(480, t+0.24);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.34, t+0.03);
+    g.gain.exponentialRampToValueAtTime(0.001, t+0.26);
+    o.connect(f); f.connect(g); g.connect(sfxGain);
+    o.start(t); o.stop(t+0.3);
+    noiseHit(t+0.17, 0.09, 0.13, 3200); /* the "-ch" */
+  }
   else if (name==='warn'){ [880,659,880].forEach(function(f,i){ tone(f, t+i*0.13, 0.11, 'square', 0.11); }); }
   else if (name==='danger'){ [1175,880,1175,880,1175,880].forEach(function(f,i){ tone(f, t+i*0.11, 0.1, 'square', 0.13); }); tone(196, t, 0.66, 'sawtooth', 0.1, sfxGain, 147); }
   else if (name==='pickup'){ [880,1175,1568].forEach(function(f,i){ tone(f,t+i*0.05,0.11,'square',0.09); }); }
@@ -1057,7 +1131,9 @@ function recoverAudio(){
       if (audioEverRan) startSilentLoop(true);
       if (AC.state === 'running') {
         var wasAway = audioWasAway;
-        markAudioRunning();
+        /* paused/title: "running" proves nothing (may be inaudible);
+           keep the away flag so つづける/start force-rebuilds in-gesture */
+        if (audioStateAudible()) markAudioRunning(); else audioEverRan = true;
         /* restart once on return (dead interval / stale nextNoteTime),
            afterwards only if the scheduler actually stalled */
         if (idx === 0 && wasAway) restartMusicScheduler();
@@ -1068,8 +1144,11 @@ function recoverAudio(){
       tryResumeAudio();
       if (idx === 0) restartMusicScheduler(); /* queues nothing until running; keeps times fresh */
       if (delay >= 800) { audioNeedsGesture = true; syncSoundUI(); }
-      if (delay >= 1600 && AC && AC.state !== 'running' &&
-          Date.now() - lastRebuildAt > 900) rebuildAudioInGesture();
+      /* Out-of-gesture rebuild only while playing (silence is audible
+         right now). While paused/title it would just swap in a fresh
+         suspended context; defer to the つづける/start tap instead. */
+      if (delay >= 1600 && AC && AC.state !== 'running' && audioStateAudible() &&
+          Date.now() - lastRebuildAt > 900) rebuildAudioInGesture(false);
     }, delay));
   });
 }
@@ -1126,7 +1205,8 @@ function newGame(){
     items:{ way:1, joint:0, cookie:0, bears:0, mushroom:0, rainbow:0, barrier:0 },
     bullets:[], ebullets:[], enemies:[], orbs:[], drops:[], parts:[], texts:[],
     bombs:[], booms:[], queue:[], combo:0, comboT:0, maxCombo:0, hitstop:0, rushT:26,
-    specials:{ shock:{lv:0,t:0}, homing:{lv:0,t:0}, bolt:{lv:0,t:0}, pizza:{lv:0,t:0}, magnet:{lv:0,t:0} },
+    specials:{ shock:{lv:0,t:0}, homing:{lv:0,t:0}, bolt:{lv:0,t:0}, pizza:{lv:0,t:0}, magnet:{lv:0,t:0}, regen:{lv:0,t:0,acc:0} },
+    ouchT:0, ouchCd:0, /* "Ouch!" speech bubble timer + cooldown so it never machine-guns */
     homingShots:[], boltsFx:[], pizzaFx:[], shockFx:[],
     boss:null, spawnT:0.5, shake:0, flash:0, flashColor:'255,255,255', hue:265, hintT:4.5, startedAt:Date.now(),
     hpAlert:0 /* 0 = above half, 1 = half alert shown, 2 = quarter alert shown */
@@ -1167,7 +1247,8 @@ function toast(msg){
 function updateBestLine(){
   var b = bests[selectedDiff];
   $('bestLine').textContent = b.score>0
-    ? '🏆 ' + DIFFS[selectedDiff].label + ' ベスト ' + b.score.toLocaleString() + '点 ／ STAGE ' + b.stage + ' ／ Lv' + b.level
+    ? '🏆 ' + DIFFS[selectedDiff].label + ' ベスト ' + b.score.toLocaleString() + '点 ／ STAGE ' + b.stage + ' ／ Lv' + b.level +
+      (b.combo>0 ? ' ／ 💥最大' + b.combo + 'コンボ' : '')
     : '';
 }
 renderDiffUI();
@@ -1234,7 +1315,7 @@ function statsHTML(){
     head('✨ アイテムバフ') +
     row('🌿 リーフ（煙WAY）', it.way + ' / 5 WAY') +
     row('🚬 ジョイント（連射）', '×' + it.joint) +
-    row('🍪 クッキー（ハイスコア）', '×' + it.cookie + '回取得') +
+    row('🍪 クッキー（HP小回復）', '×' + it.cookie + '回取得') +
     row('🧸 デッドベア（子機）', it.bears + ' / 2体') +
     row('🍄 キノコ（貫通煙）', left(it.mushroom)) +
     row('🌈 虹（レインボー煙）', left(it.rainbow)) +
@@ -1248,7 +1329,7 @@ function statsHTML(){
 
 /* ---------------- flow ---------------- */
 function startGame(){
-  reviveAudio(true, true); /* synchronously inside the start tap (click) */
+  forceAudioInGesture(); /* synchronously inside the start tap (click) */
   audioToastShown = false;
   G = null; /* so quotaFor() reads the selected difficulty */
   G = newGame();
@@ -1288,14 +1369,18 @@ function pauseGame(){
 }
 function resumeGame(){
   if (state !== 'paused') return;
-  /* First, synchronously inside this tap: reset gains by direct value,
-     resume an interrupted context, restart + immediately schedule BGM.
-     (If resume() fails, the next tap rebuilds the context in-gesture.) */
-  reviveAudio(true, true);
+  /* Synchronously inside this tap: if we left the browser while paused
+     (or the context is not running / a failure is known), force-rebuild
+     the whole AudioContext here in the gesture — gains reset, silent
+     loop replayed, BGM scheduler restarted — instead of trusting a
+     possibly inaudible "running" context. A plain pause with healthy
+     sound just revives as before. */
+  var rebuilt = forceAudioInGesture();
   state = 'playing';
   showOverlay(null);
-  restartMusicScheduler();
+  restartMusicScheduler(); /* schedule BGM notes immediately */
   syncSoundUI();
+  if (rebuilt) playJingle([659,880,1175]); /* audible proof SFX path is back */
 }
 function gameOver(){
   state = 'over';
@@ -1306,13 +1391,14 @@ function gameOver(){
   if (G.score > best.score) best.score = G.score;
   if (G.stage > best.stage) best.stage = G.stage;
   if (G.level > best.level) best.level = G.level;
+  if (G.maxCombo > (best.combo|0)) best.combo = G.maxCombo;
   saveBests();
   if (mode === 'normal') { /* keep the legacy keys in sync */
     storeSet('bong2_best_score', String(best.score));
     storeSet('bong2_best_stage', String(best.stage));
     storeSet('bong2_best_level', String(best.level));
   }
-  var entry = { score:G.score, stage:G.stage, level:G.level, mode:mode,
+  var entry = { score:G.score, stage:G.stage, level:G.level, combo:G.maxCombo, mode:mode,
                 date:new Date().toISOString(), id:'r'+Date.now()+'-'+Math.floor(Math.random()*1e6) };
   ranking.push(entry);
   ranking.sort(function(a,b){ return b.score-a.score; });
@@ -1329,7 +1415,8 @@ function gameOver(){
   $('resultBox').innerHTML =
     (isRecord ? '<div class="newRecord">🎉 ハイスコア更新！</div>' : '') +
     'SCORE<br><span class="num">' + G.score.toLocaleString() + '</span><br>' +
-    G.diff.icon + ' ' + G.diff.label + ' ／ 到達 STAGE ' + G.stage + ' ／ Lv' + G.level;
+    G.diff.icon + ' ' + G.diff.label + ' ／ 到達 STAGE ' + G.stage + ' ／ Lv' + G.level +
+    '<br>💥 今回の最大コンボ ' + G.maxCombo + ' COMBO';
   $('overStats').innerHTML = statsHTML();
   setTimeout(function(){ if (state==='over') showOverlay('overOverlay'); }, 650);
 }
@@ -1378,7 +1465,14 @@ var SPEC_DEFS = [
     detail:function(lv){ return '吸着範囲'+this.radius(lv); },
     desc:function(lv){ return lv===0
       ? 'アイテムと経験値の飴を遠くから吸い寄せる'
-      : '吸着範囲 '+this.radius(lv)+'→'+this.radius(lv+1)+'、吸い寄せも強くなる'; } }
+      : '吸着範囲 '+this.radius(lv)+'→'+this.radius(lv+1)+'、吸い寄せも強くなる'; } },
+  { id:'regen', icon:'💚', name:'HP自動回復',
+    interval:null,
+    rate:function(lv){ return [0,0.35,0.55,0.8,1.1,1.5][lv]; }, /* % of max HP healed per second */
+    detail:function(lv){ return '毎秒HP'+this.rate(lv)+'%回復'; },
+    desc:function(lv){ return lv===0
+      ? 'HPが少しずつ自動で回復し続ける（最大HPの毎秒0.35%）'
+      : '回復量 毎秒'+this.rate(lv)+'%→'+this.rate(lv+1)+'%にアップ'; } }
 ];
 function magnetLv(){ return G && G.specials.magnet ? G.specials.magnet.lv : 0; }
 function magnetRadius(){ return specDef('magnet').radius(magnetLv()); }
@@ -1421,7 +1515,7 @@ function openLevelUp(){
   $('lvSub').textContent = 'Lv' + G.level + ' になった！ HPが少し自動アップ！ 攻撃・防御・スピード・特殊能力から1つ選んでね' +
     (G.pendingLevels>1 ? '（あと'+G.pendingLevels+'回）' : '');
   /* random 3 of the 4 categories: attack / defense / speed / special.
-     The special slot itself is a random one of the 5 abilities. */
+     The special slot itself is a random one of the 6 abilities. */
   var statPool = UPGRADES.filter(function(u){ return !u.special; });
   var specPool = UPGRADES.filter(function(u){ return u.special && (!u.ok || u.ok()); });
   var cats = statPool.slice();
@@ -1594,7 +1688,7 @@ function dropItem(x,y,force){
     {id:'glasses',icon:'🕶️', w:10},
     {id:'pizza',  icon:'🍕', w:7},
     {id:'bear',   icon:'🧸', w: it.bears<2 ? 9 : 0},
-    {id:'skull',  icon:'💀', w:3}
+    {id:'skull',  icon:'💀', w:11}
   ].filter(function(p){ return p.w>0; });
   var pick = force;
   if (!pick) {
@@ -1682,7 +1776,8 @@ function damagePlayer(raw){
   G.flash = 0.35; G.flashColor = '255,40,80';
   addText(p.x, p.y-36, '-'+Math.round(dmg), '#ff6b8a', 18);
   explode(p.x, p.y, 12, 340);
-  sfx('hurt');
+  if (G.ouchCd<=0){ G.ouchT = 0.85; G.ouchCd = 1.35; sfx('ouch'); }
+  else sfx('hurt');
   if (p.hp <= 0){ p.hp = 0; updateHUD(); gameOver(); }
   updateHUD();
 }
@@ -1748,21 +1843,16 @@ function applyItem(d){
   if (d.id==='leaf'){ it.way=Math.min(5,it.way+1); toast('🌿 リーフ！ 煙 '+it.way+'WAY'); }
   else if (d.id==='joint'){ it.joint++; toast('🚬 ジョイント！ 連射アップ'); }
   else if (d.id==='cookie'){
-    /* high-score item (no speed-up): big score bonus, growing with each
-       cookie eaten this run: 1000, 2000, 3000... capped at 5000 base,
-       then the difficulty score multiplier applies on top. */
+    /* small heal: 10% of max HP */
     it.cookie++;
-    var cookieBonus = addScore(Math.min(5000, 1000 * it.cookie));
-    explode(d.x, d.y, 22, 48, true);
-    ringBurst(d.x, d.y, 48, 84);
-    addText(G.player.x, G.player.y-52, '+' + cookieBonus.toLocaleString(), '#ffe66d', 24);
-    toast('🍪 クッキー！ ハイスコア +' + cookieBonus.toLocaleString() + '点');
+    heal(G.player.maxHp*0.10);
+    toast('🍪 クッキー！ HP小回復');
   }
   else if (d.id==='mushroom'){ it.mushroom=9; toast('🍄 キノコ！ 貫通巨大煙弾'); }
   else if (d.id==='rainbow'){ it.rainbow=9; toast('🌈 虹！ レインボー煙'); }
   else if (d.id==='glasses'){ it.barrier=7; toast('🕶️ サングラス！ バリア展開'); }
   else if (d.id==='bear'){ it.bears=Math.min(2,it.bears+1); toast('🧸 デッドベア参戦！（'+it.bears+'体）'); }
-  else if (d.id==='skull'){ heal(G.player.maxHp*0.5); toast('💀 デッドスカル！ HP大幅回復'); }
+  else if (d.id==='skull'){ heal(G.player.maxHp - G.player.hp); toast('💀 デッドスカル！ HP全回復'); }
   else if (d.id==='pizza'){
     var pizzaBonus = addScore(1000);
     G.ebullets.length = 0;
@@ -1943,6 +2033,25 @@ function updateSpecials(dt){
     }
     return true;
   });
+
+  /* --- HP auto-regen: steady trickle, % of max HP per second --- */
+  d = specDef('regen');
+  if (sp.regen.lv>0 && p.hp>0 && p.hp<p.maxHp){
+    var healed = Math.min(p.maxHp-p.hp, p.maxHp*d.rate(sp.regen.lv)/100*dt);
+    p.hp += healed;
+    sp.regen.acc = (sp.regen.acc||0) + healed;
+    sp.regen.t -= dt;
+    if (sp.regen.t<=0){
+      sp.regen.t = 0.55;
+      G.parts.push({ x:p.x+rand(-16,16), y:p.y+rand(-6,14), vx:rand(-8,8), vy:-46,
+        life:0.75, maxLife:0.75, r:rand(4,6.5), shape:'heart', rot:0, vr:0,
+        color:'hsla(130,95%,68%,0.9)' });
+    }
+    if (sp.regen.acc>=3){
+      addText(p.x+rand(-16,16), p.y-42, '+'+Math.floor(sp.regen.acc), '#7dff6a', 14);
+      sp.regen.acc = 0;
+    }
+  } else if (sp.regen) sp.regen.acc = 0;
 }
 
 /* ---------------- update ---------------- */
@@ -2030,6 +2139,8 @@ function update(dt){
   p.y += (p.ty - p.y) * follow;
   p.tilt = clamp((p.x-oldX) * 0.02, -0.35, 0.35);
   if (p.invuln>0) p.invuln -= dt;
+  if (G.ouchT>0) G.ouchT -= dt;
+  if (G.ouchCd>0) G.ouchCd -= dt;
   ['mushroom','rainbow','barrier'].forEach(function(k){ if (it[k]>0) it[k]-=dt; });
 
   /* firing */
@@ -2445,6 +2556,31 @@ function drawPlayer(){
   ctx.lineWidth=2.2; ctx.strokeStyle='#1d0a3d'; ctx.stroke();
   circle(-11.5, 8, 3.4, 'rgba(255,120,180,0.65)'); circle(11.5, 8, 3.4, 'rgba(255,120,180,0.65)');
   ctx.restore();
+
+  /* "Ouch!" speech bubble (revived from the first game) */
+  if (G.ouchT>0){
+    var ot = 0.85 - G.ouchT; /* seconds since the hit */
+    var pop = ot<0.12 ? 0.6+0.4*(ot/0.12) : 1 + Math.max(0, 0.12-(ot-0.12))*0.9;
+    var bx = clamp(p.x+46, 52, W-52), by = Math.max(58, p.y-58) - Math.sin(Math.min(1,ot/0.85)*Math.PI)*5;
+    ctx.save();
+    ctx.globalAlpha = clamp(G.ouchT/0.22, 0, 1);
+    ctx.translate(bx, by); ctx.scale(pop, pop); ctx.rotate(-0.06);
+    ctx.beginPath();
+    var bw=84, bh=36, br=15;
+    ctx.moveTo(-bw/2+br,-bh/2);
+    ctx.lineTo(bw/2-br,-bh/2); ctx.arcTo(bw/2,-bh/2,bw/2,-bh/2+br,br);
+    ctx.lineTo(bw/2,bh/2-br); ctx.arcTo(bw/2,bh/2,bw/2-br,bh/2,br);
+    ctx.lineTo(-6,bh/2); ctx.lineTo(-20,bh/2+13); ctx.lineTo(-24,bh/2);
+    ctx.lineTo(-bw/2+br,bh/2); ctx.arcTo(-bw/2,bh/2,-bw/2,bh/2-br,br);
+    ctx.lineTo(-bw/2,-bh/2+br); ctx.arcTo(-bw/2,-bh/2,-bw/2+br,-bh/2,br);
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(255,255,255,0.96)'; ctx.fill();
+    ctx.lineWidth = 2.6; ctx.strokeStyle = '#ff2e88'; ctx.stroke();
+    ctx.font = '800 21px "M PLUS Rounded 1c",sans-serif';
+    ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillStyle = '#d90452'; ctx.fillText('Ouch!', 0, 1);
+    ctx.restore();
+  }
 
   /* bears */
   for (var k=0;k<it.bears;k++){
