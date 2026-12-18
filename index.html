@@ -54,7 +54,9 @@
   #bossBar { height:13px; border-radius:7px; background:rgba(0,0,0,.6); border:2px solid #ff8fab; overflow:hidden; }
   #bossFill { height:100%; width:100%; background:linear-gradient(90deg,#ff2e63,#ff8a3d); transition:width .12s; }
   #chips { display:flex; gap:5px; margin-top:5px; flex-wrap:wrap; }
-  .chip { font-size:12px; font-weight:800; background:rgba(20,5,45,.7); border:1.5px solid rgba(255,255,255,.55); border-radius:999px; padding:2px 9px; text-shadow:0 1px 2px #000; }
+  .chip { font-size:12px; font-weight:800; background:rgba(20,5,45,.72); border:1.5px solid rgba(255,255,255,.55); border-radius:999px; padding:2px 9px 5px; text-shadow:0 1px 2px #000; position:relative; overflow:hidden; }
+  .chip .cdbar { position:absolute; left:0; bottom:0; height:3.5px; background:linear-gradient(90deg,#7dff6a,#ffe66d); border-radius:2px; }
+  .chip.spec { border-color:#7dff6a; background:rgba(8,45,28,.78); }
 
   #banner {
     position:absolute; left:0; right:0; top:32%; text-align:center; z-index:6; pointer-events:none;
@@ -145,6 +147,8 @@
     padding:12px 15px; box-shadow:0 6px 18px rgba(0,0,0,.45);
   }
   .lvCard:active { transform:scale(.97); }
+  .lvCard.special { background:linear-gradient(120deg,rgba(10,120,70,.85),rgba(20,160,190,.6)); border-color:#7dff6a; }
+  .lvCard .badge { display:inline-block; font-size:10.5px; font-weight:800; background:#ffe66d; color:#2b0f54; border-radius:999px; padding:1px 8px; margin-left:7px; vertical-align:2px; }
   .lvCard .ic { font-size:36px; flex:none; }
   .lvCard .nm { font-size:18px; font-weight:800; }
   .lvCard .ds { font-size:13px; opacity:.95; line-height:1.4; margin-top:2px; }
@@ -156,6 +160,16 @@
   .resultBig { text-align:center; font-size:19px; font-weight:800; line-height:1.8; margin-top:8px; }
   .resultBig .num { font-size:34px; color:#ffe66d; }
   .newRecord { color:#7dff6a; font-size:16px; }
+  .rankList { background:rgba(255,255,255,.08); border:1.5px solid rgba(255,230,109,.45); border-radius:16px; padding:8px 10px; margin-top:8px; }
+  .rankRow { display:flex; align-items:center; gap:8px; padding:5px 8px; border-radius:10px; font-size:13.5px; font-weight:700; line-height:1.35; }
+  .rankRow + .rankRow { border-top:1px solid rgba(255,255,255,.12); }
+  .rankRow .rk { flex:none; width:34px; font-weight:800; color:#ffe66d; }
+  .rankRow .sc { flex:none; font-weight:800; font-size:15px; min-width:76px; }
+  .rankRow .meta { flex:1; opacity:.92; font-size:12px; }
+  .rankRow .dt { flex:none; opacity:.75; font-size:11.5px; }
+  .rankRow.me { background:linear-gradient(90deg,rgba(255,230,109,.4),rgba(255,107,213,.35)); outline:2px solid #ffe66d; }
+  .rankEmpty { text-align:center; font-size:13px; opacity:.85; padding:8px 0; }
+  .rankIn { text-align:center; font-size:17px; font-weight:800; color:#ffe66d; margin-top:10px; text-shadow:0 2px 8px #000; }
   @media (prefers-reduced-motion: reduce){
     .bigBtn, h1.gameTitle, #titleEmoji, #hint.show { animation:none; }
   }
@@ -205,13 +219,24 @@
         <p class="howto">モクモク煙でお巡りさん＆ギャングを浄化しよう！<br>
         <b>ドラッグで移動</b>するだけ。煙は自動発射。<br>
         敵を倒して<b>経験値の飴🍬</b>を集めるとレベルアップ！<br>
-        大量の敵を一気に浄化して<b>コンボ＆連鎖爆発</b>を狙おう。<br>
-        ただし<b>10面ごとに難易度アップ</b>…油断大敵！</p>
+        最初は地味な煙だけど、<b>レベルアップで特殊能力</b>を覚えると<br>
+        だんだん大量浄化が爽快になっていくよ！<br>
+        敵は<b>1面ごとに少しずつ</b>強くなる…油断大敵！</p>
         <div id="bestLine"></div>
       </div>
 
-      <div class="lvNote">⭐ <b>レベルアップ（新要素）</b><br>
-      HP上限・攻撃力・防御力・スピード・速射・特殊能力（磁石・クリティカル・自動回復・煙の大きさ）から好きなものを選んで強化。ライフはHPゲージ制で、被弾してもすぐ終わらないよ。</div>
+      <div class="lvNote">⭐ <b>レベルアップ</b><br>
+      HP上限・攻撃力・防御力・スピード・速射・磁石・クリティカル・自動回復・煙の大きさ、そして<b>自動発動の特殊能力</b>から選んで強化。特殊能力は取るたび間隔が短く・威力が上がるよ。ライフはHPゲージ制で、被弾してもすぐ終わらない。</div>
+
+      <div class="secTitle">💫 特殊能力（レベルアップで習得・自動発動）💫</div>
+      <div class="itemGrid">
+        <div class="itemCard"><span class="ic">💫</span><b>全方向衝撃波</b><br>数秒に1回、周囲の敵と敵弾を吹き飛ばす</div>
+        <div class="itemCard"><span class="ic">🎯</span><b>ホーミング煙弾</b><br>敵を追いかける煙弾を自動で複数発射</div>
+        <div class="itemCard"><span class="ic">🔮</span><b>回転する煙の玉</b><br>周りを回って敵と敵弾から守ってくれる</div>
+        <div class="itemCard"><span class="ic">⚡</span><b>落雷</b><br>強い敵に雷が落ちて周りも巻き込む</div>
+        <div class="itemCard"><span class="ic">🍕</span><b>ピザ雨</b><br>敵の頭上にピザが降って大爆発</div>
+        <div class="itemCard"><span class="ic">⭐</span><b>育て方</b><br>同じ能力を重ねると発数・威力UP、間隔DOWN（最大Lv5）</div>
+      </div>
 
       <div class="secTitle">✨ HIPPIE ITEMS ✨</div>
       <div class="itemGrid">
@@ -225,8 +250,10 @@
         <div class="itemCard"><span class="ic">🧸</span><b>デッドベア</b><br>子機が一緒に攻撃（最大2体）</div>
         <div class="itemCard"><span class="ic">💀</span><b>デッドスカル</b><br>レア！HPが大きく回復</div>
         <div class="itemCard"><span class="ic">🍬</span><b>経験値の飴</b><br>ピンク1・青5・金10。吸い寄せてレベルアップ</div>
-        <div class="itemCard"><span class="ic">💥</span><b>コンボ</b><br>連続撃破でスコアUP、15コンボごとに連鎖爆発！</div>
+        <div class="itemCard"><span class="ic">💥</span><b>コンボ</b><br>連続撃破でスコアUP、コンボがたまると連鎖爆発！</div>
       </div>
+      <div class="secTitle">🏆 ハイスコア ランキング TOP10 🏆</div>
+      <div class="rankList" id="titleRanking"></div>
       <p class="howto" style="margin-top:16px">💻 PCは矢印キー・WASD・マウスでもOK ／ P・Escでポーズ</p>
     </div>
     <div class="footBtn">
@@ -262,6 +289,9 @@
       <div class="panelTitle">💨 浄化完了…？</div>
       <p class="howto">ボングくんは煙の中に消えていった…<br>でもレベルアップの分だけ、前より遠くへ行けたはず！</p>
       <div class="resultBig" id="resultBox"></div>
+      <div class="rankIn" id="rankInLine"></div>
+      <div class="secTitle">🏆 ハイスコア ランキング TOP10 🏆</div>
+      <div class="rankList" id="overRanking"></div>
       <div class="statList" id="overStats"></div>
     </div>
     <div class="footBtn">
@@ -295,6 +325,46 @@ function storeSet(k,v){ memStore[k]=v; try { localStorage.setItem(k,v); } catch(
 var best = { score: parseInt(storeGet('bong2_best_score')||'0',10)||0,
              stage: parseInt(storeGet('bong2_best_stage')||'0',10)||0,
              level: parseInt(storeGet('bong2_best_level')||'0',10)||0 };
+/* high-score ranking: top 10 {score, stage, level, date(ISO|null), id} */
+var ranking = [];
+(function loadRanking(){
+  try {
+    var raw = storeGet('bong2_ranking_v1');
+    if (raw) {
+      var arr = JSON.parse(raw);
+      if (Array.isArray(arr)) ranking = arr.filter(function(r){ return r && typeof r.score==='number'; });
+    }
+  } catch(e){ ranking = []; }
+  if (!ranking.length && best.score > 0) {
+    /* migrate the old single best record */
+    ranking = [{ score:best.score, stage:best.stage||1, level:best.level||1, date:null, id:'legacy' }];
+    saveRanking();
+  }
+  ranking.sort(function(a,b){ return b.score-a.score; });
+  ranking = ranking.slice(0,10);
+})();
+function saveRanking(){ storeSet('bong2_ranking_v1', JSON.stringify(ranking)); }
+function fmtDate(iso){
+  if (!iso) return '以前の記録';
+  var d = new Date(iso);
+  if (isNaN(d.getTime())) return '';
+  return d.getFullYear() + '/' + ('0'+(d.getMonth()+1)).slice(-2) + '/' + ('0'+d.getDate()).slice(-2);
+}
+function rankingHTML(highlightId){
+  if (!ranking.length) return '<div class="rankEmpty">まだ記録がないよ。最初の記録を作ろう！</div>';
+  var medals = ['🥇','🥈','🥉'];
+  return ranking.map(function(r,i){
+    return '<div class="rankRow' + (highlightId && r.id===highlightId ? ' me' : '') + '">' +
+      '<span class="rk">' + (medals[i] || (i+1)+'位') + '</span>' +
+      '<span class="sc">' + r.score.toLocaleString() + '点</span>' +
+      '<span class="meta">STAGE ' + r.stage + ' ／ Lv' + r.level + '</span>' +
+      '<span class="dt">' + fmtDate(r.date) + '</span></div>';
+  }).join('');
+}
+function renderTitleRanking(){
+  var el = document.getElementById('titleRanking');
+  if (el) el.innerHTML = rankingHTML(null);
+}
 
 /* ---------------- audio ---------------- */
 var AC = null, masterGain = null, musicGain = null, sfxGain = null;
@@ -359,19 +429,19 @@ function scheduleMusic(){
   if (!AC || !soundOn) return;
   if (state !== 'playing' && state !== 'levelup') { nextNoteTime = Math.max(nextNoteTime, AC.currentTime + 0.06); return; }
   var stage = G ? G.stage : 1;
-  var tier = Math.floor(stage/10);
   var boss = !!(G && G.boss);
-  var bpm = 156 + tier*7 + (boss ? 16 : 0);      /* tension rises every 10 stages + boss */
+  var bpm = 132 + Math.min(38, (stage-1)*1.6) + (boss ? 12 : 0); /* tempo creeps up stage by stage */
   var spb = 60 / bpm / 4;                          /* 16th notes: piko-piko! */
   while (nextNoteTime < AC.currentTime + 0.22) {
     var step = beat % 16, bar = Math.floor(beat/16) % 4, t = nextNoteTime;
     var root = (boss ? CHORDS_B : CHORDS_N)[bar];
     var minor = (boss ? BAR_MINOR_B : BAR_MINOR_N)[bar];
     var tones = minor ? CHORD_TONES.min : CHORD_TONES.maj;
-    /* square-wave arpeggio lead, every 16th */
-    var lead = mf(root + 12 + tones[ARP_PAT[step] % tones.length] + (boss?0:0));
+    /* square-wave arpeggio lead; sparse (8ths) in the plain early stages, full 16ths later */
+    var lead = mf(root + 12 + tones[ARP_PAT[step] % tones.length]);
     if (boss) lead = mf(root + 12 + tones[ARP_PAT_BOSS[step] % tones.length]);
-    tone(lead, t, spb*0.82, 'square', step%4===0 ? 0.105 : 0.075, musicGain);
+    var leadOn = boss || stage>=4 || step%2===0;
+    if (leadOn) tone(lead, t, spb*0.82, 'square', step%4===0 ? 0.105 : 0.075, musicGain);
     /* sparkle echo a fifth up on offbeats */
     if (step % 4 === 2) tone(lead*1.5, t, spb*0.6, 'square', 0.035, musicGain);
     /* pulse bass, octave bouncing */
@@ -404,6 +474,10 @@ function sfx(name){
   else if (name==='boss'){ tone(98,t,0.5,'sawtooth',0.2,sfxGain,65); tone(147,t+0.18,0.5,'sawtooth',0.16,sfxGain,98); }
   else if (name==='clear'){ [659,784,1047].forEach(function(f,i){ tone(f, t+i*0.11, 0.25, 'triangle', 0.16); }); }
   else if (name==='over'){ [392,330,262,196].forEach(function(f,i){ tone(f, t+i*0.22, 0.34, 'triangle', 0.16); }); }
+  else if (name==='shock'){ tone(140, t, 0.34, 'sine', 0.3, sfxGain, 38); noiseHit(t,0.22,0.12,900); tone(1568,t,0.16,'square',0.05,sfxGain,2093); }
+  else if (name==='homing'){ tone(1175, t, 0.12, 'square', 0.05, sfxGain, 1760); }
+  else if (name==='bolt'){ noiseHit(t,0.16,0.18,4200); tone(3136,t,0.2,'square',0.07,sfxGain,392); tone(98,t,0.24,'sine',0.22,sfxGain,49); }
+  else if (name==='pizzarain'){ tone(784,t,0.16,'square',0.07,sfxGain,392); noiseHit(t+0.05,0.2,0.12,600); }
 }
 function speakMunchies(){
   try {
@@ -439,13 +513,22 @@ function newGame(){
     stats:{ atk:1, def:0, speed:1, rapid:1, magnet:96, crit:0.03, regen:0, smoke:1 },
     items:{ way:1, joint:0, cookie:0, bears:0, mushroom:0, rainbow:0, barrier:0 },
     bullets:[], ebullets:[], enemies:[], orbs:[], drops:[], parts:[], texts:[],
-    bombs:[], booms:[], queue:[], combo:0, comboT:0, maxCombo:0, hitstop:0, rushT:14,
+    bombs:[], booms:[], queue:[], combo:0, comboT:0, maxCombo:0, hitstop:0, rushT:26,
+    specials:{ shock:{lv:0,t:0}, homing:{lv:0,t:0}, orbit:{lv:0,t:0,angle:0}, bolt:{lv:0,t:0}, pizza:{lv:0,t:0} },
+    homingShots:[], boltsFx:[], pizzaFx:[], shockFx:[],
     boss:null, spawnT:0.5, shake:0, flash:0, flashColor:'255,255,255', hue:265, hintT:4.5, startedAt:Date.now()
   };
 }
-function tierOf(s){ return Math.floor(s/10); } /* difficulty jumps every 10 stages */
-function quotaFor(s){ return 24 + s*7 + tierOf(s)*46; }
-function xpNeed(lv){ return Math.round(10 + (lv-1)*7 + Math.pow(lv-1,1.55)*1.6); }
+/* Difficulty curve: every stage is a little harder than the last — no cliff.
+   Enemy HP x1.13/stage, damage and density creep up the same way (sim-checked
+   at stages 1/5/10/15/20/30 against an assumed build). */
+function quotaFor(s){ return Math.round(14 + s*5 + s*s*0.06); }
+function xpNeed(lv){ return Math.round(12 + (lv-1)*10 + Math.pow(lv-1,1.65)*2.4); }
+function hpMul(s){ return Math.pow(1.105, s-1) * (1 + (s-1)*0.03); }
+function dmgMul(s){ return 1 + (s-1)*0.065 + Math.pow(s-1,1.35)*0.010; }
+function spawnInterval(s){ return 0.42 + 0.78*Math.exp(-(s-1)*0.13); }
+function formationChance(s){ return Math.min(0.68, 0.06 + s*0.038); }
+function maxConcurrent(s){ return Math.min(72, Math.round(20 + s*2.2)); }
 function clamp(v,a,b){ return v<a?a:(v>b?b:v); }
 function rand(a,b){ return a + Math.random()*(b-a); }
 function dist2(ax,ay,bx,by){ var dx=ax-bx, dy=ay-by; return dx*dx+dy*dy; }
@@ -474,6 +557,7 @@ function updateBestLine(){
     : '';
 }
 updateBestLine();
+renderTitleRanking();
 
 function updateHUD(){
   if (!G) return;
@@ -498,7 +582,15 @@ function updateHUD(){
   if (G.items.mushroom>0) chips.push('🍄' + Math.ceil(G.items.mushroom) + 's');
   if (G.items.rainbow>0) chips.push('🌈' + Math.ceil(G.items.rainbow) + 's');
   if (G.items.barrier>0) chips.push('🕶️' + Math.ceil(G.items.barrier) + 's');
-  $('chips').innerHTML = chips.map(function(c){ return '<span class="chip">'+c+'</span>'; }).join('');
+  var html = chips.map(function(c){ return '<span class="chip">'+c+'</span>'; }).join('');
+  SPEC_DEFS.forEach(function(d){
+    var sp = G.specials[d.id];
+    if (!sp || sp.lv<=0) return;
+    var pct = d.interval ? clamp((1 - sp.t/d.interval(sp.lv))*100, 0, 100) : 100;
+    html += '<span class="chip spec">' + d.icon + 'Lv' + sp.lv +
+      '<span class="cdbar" style="width:' + pct.toFixed(0) + '%"></span></span>';
+  });
+  $('chips').innerHTML = html;
   var cb = $('combo');
   if (G.combo >= 5) {
     cb.classList.add('show');
@@ -521,7 +613,11 @@ function statsHTML(){
     row('☁️ 煙の大きさ', '×' + s.smoke.toFixed(2)) +
     row('💥 最大コンボ', G.maxCombo + ' COMBO') +
     row('🌿 煙WAY', it.way + ' / 5') +
-    row('🧸 デッドベア', it.bears + ' / 2');
+    row('🧸 デッドベア', it.bears + ' / 2') +
+    SPEC_DEFS.map(function(d){
+      var sp = G.specials[d.id];
+      return row(d.icon + ' ' + d.name, sp.lv>0 ? 'Lv'+sp.lv+'　'+d.detail(sp.lv) : '未取得');
+    }).join('');
 }
 
 /* ---------------- flow ---------------- */
@@ -540,6 +636,7 @@ function toTitle(){
   $('hud').style.display = 'none';
   $('hint').classList.remove('show');
   updateBestLine();
+  renderTitleRanking();
   showOverlay('titleOverlay');
 }
 function pauseGame(){
@@ -565,6 +662,16 @@ function gameOver(){
   storeSet('bong2_best_score', String(best.score));
   storeSet('bong2_best_stage', String(best.stage));
   storeSet('bong2_best_level', String(best.level));
+  var entry = { score:G.score, stage:G.stage, level:G.level,
+                date:new Date().toISOString(), id:'r'+Date.now()+'-'+Math.floor(Math.random()*1e6) };
+  ranking.push(entry);
+  ranking.sort(function(a,b){ return b.score-a.score; });
+  var rankIdx = ranking.indexOf(entry);
+  ranking = ranking.slice(0,10);
+  saveRanking();
+  var rankedIn = rankIdx >= 0 && rankIdx < 10;
+  $('rankInLine').textContent = rankedIn ? '🎉 ' + (rankIdx+1) + '位にランクイン！ 🎉' : '';
+  $('overRanking').innerHTML = rankingHTML(rankedIn ? entry.id : null);
   $('resultBox').innerHTML =
     (isRecord ? '<div class="newRecord">🎉 ハイスコア更新！</div>' : '') +
     'SCORE<br><span class="num">' + G.score.toLocaleString() + '</span><br>' +
@@ -572,6 +679,55 @@ function gameOver(){
   $('overStats').innerHTML = statsHTML();
   setTimeout(function(){ if (state==='over') showOverlay('overOverlay'); }, 650);
 }
+
+/* ---------------- special abilities (auto-fire, learned on level up) ----------------
+   Each can be raised to Lv5: shorter interval, more shots, more damage.
+   Damage scales with attack stat and level so they keep up with enemy HP. */
+function specScale(){ return G.stats.atk * (1 + (G.level-1)*0.05); }
+var SPEC_DEFS = [
+  { id:'shock', icon:'💫', name:'全方向衝撃波',
+    interval:function(lv){ return 7.0 - 0.65*lv; },
+    radius:function(lv){ return 132 + 20*lv; },
+    dmg:function(lv){ return (24 + 17*lv) * specScale(); },
+    detail:function(lv){ return this.interval(lv).toFixed(1)+'秒ごと・範囲'+this.radius(lv); },
+    desc:function(lv){ return lv===0
+      ? '数秒に1回、全方向に衝撃波！ 周囲の敵にダメージ＋敵弾を消す'
+      : '間隔 '+this.interval(lv).toFixed(1)+'→'+this.interval(lv+1).toFixed(1)+'秒、範囲と威力アップ'; } },
+  { id:'homing', icon:'🎯', name:'ホーミング煙弾',
+    interval:function(lv){ return 3.4 - 0.28*lv; },
+    count:function(lv){ return 2 + lv; },
+    dmg:function(lv){ return (14 + 7*lv) * specScale(); },
+    detail:function(lv){ return this.interval(lv).toFixed(1)+'秒ごと・'+this.count(lv)+'発'; },
+    desc:function(lv){ return lv===0
+      ? '敵を追いかける煙弾を自動で3発発射（強化で発数アップ）'
+      : this.count(lv)+'発→'+this.count(lv+1)+'発、間隔短縮・威力アップ'; } },
+  { id:'orbit', icon:'🔮', name:'回転する煙の玉',
+    interval:null,
+    count:function(lv){ return 1 + lv; },
+    radius:function(lv){ return 56 + 7*lv; },
+    dmg:function(lv){ return (12 + 7*lv) * specScale(); },
+    detail:function(lv){ return '玉'+this.count(lv)+'個が周回'; },
+    desc:function(lv){ return lv===0
+      ? '煙の玉2個が周りを回り、触れた敵にダメージ＋敵弾を消す'
+      : '玉 '+this.count(lv)+'個→'+this.count(lv+1)+'個、威力アップ'; } },
+  { id:'bolt', icon:'⚡', name:'落雷',
+    interval:function(lv){ return 4.6 - 0.4*lv; },
+    count:function(lv){ return 1 + lv; },
+    dmg:function(lv){ return (34 + 18*lv) * specScale(); },
+    detail:function(lv){ return this.interval(lv).toFixed(1)+'秒ごと・'+this.count(lv)+'発'; },
+    desc:function(lv){ return lv===0
+      ? '数秒に1回、強い敵に雷が2発落ちて周りも巻き込む'
+      : this.count(lv)+'発→'+this.count(lv+1)+'発、間隔短縮・威力アップ'; } },
+  { id:'pizza', icon:'🍕', name:'ピザ雨',
+    interval:function(lv){ return 8.6 - 0.7*lv; },
+    count:function(lv){ return 3 + lv; },
+    dmg:function(lv){ return (28 + 15*lv) * specScale(); },
+    detail:function(lv){ return this.interval(lv).toFixed(1)+'秒ごと・'+this.count(lv)+'枚'; },
+    desc:function(lv){ return lv===0
+      ? '数秒に1回、敵の頭上にピザが4枚降って大爆発（敵弾も消える）'
+      : this.count(lv)+'枚→'+this.count(lv+1)+'枚、間隔短縮・威力アップ'; } }
+];
+function specDef(id){ for (var i=0;i<SPEC_DEFS.length;i++) if (SPEC_DEFS[i].id===id) return SPEC_DEFS[i]; return null; }
 
 /* ---------------- level up choices ---------------- */
 var UPGRADES = [
@@ -596,6 +752,19 @@ var UPGRADES = [
   { id:'heal',  icon:'🍕', name:'モグモグ回復',   desc:'HPを上限の45%回復する', now:function(){return 'HP '+Math.ceil(G.player.hp);},
     apply:function(){ heal(G.player.maxHp*0.45); }, ok:function(){return G.player.hp < G.player.maxHp*0.85;} }
 ];
+SPEC_DEFS.forEach(function(d){
+  UPGRADES.push({
+    id:'spec_'+d.id, special:true, icon:d.icon, name:d.name,
+    desc:function(){ return d.desc(G.specials[d.id].lv); },
+    now:function(){ var lv=G.specials[d.id].lv; return lv>0 ? 'Lv'+lv+'→'+(lv+1) : '未取得'; },
+    ok:function(){ return G.specials[d.id].lv < 5; },
+    apply:function(){
+      var sp = G.specials[d.id];
+      sp.lv++;
+      if (d.interval) sp.t = Math.min(sp.t > 0 ? sp.t : 9e9, d.interval(sp.lv) * (sp.lv===1 ? 0.3 : 1));
+    }
+  });
+});
 function heal(n){
   G.player.hp = Math.min(G.player.maxHp, G.player.hp + n);
   addText(G.player.x, G.player.y-34, '+' + Math.round(n), '#7dff6a', 17);
@@ -608,16 +777,26 @@ function openLevelUp(){
     (G.pendingLevels>1 ? '（あと'+G.pendingLevels+'回）' : '');
   var pool = UPGRADES.filter(function(u){ return !u.ok || u.ok(); });
   var picks = [];
+  /* one slot is always a special ability while any can still be learned/raised */
+  var specPool = pool.filter(function(u){ return u.special; });
+  if (specPool.length) {
+    var sp = specPool[Math.floor(Math.random()*specPool.length)];
+    picks.push(sp);
+    pool.splice(pool.indexOf(sp), 1);
+  }
   while (picks.length < 3 && pool.length) {
     var i = Math.floor(Math.random()*pool.length);
     picks.push(pool.splice(i,1)[0]);
   }
+  /* shuffle so the special is not always on top */
+  picks.sort(function(){ return Math.random()-0.5; });
   var box = $('lvChoices'); box.innerHTML = '';
   picks.forEach(function(u, idx){
     var b = document.createElement('button');
-    b.className = 'lvCard';
+    b.className = 'lvCard' + (u.special ? ' special' : '');
     b.innerHTML = '<span class="ic">'+u.icon+'</span><span><span class="nm">'+u.name+'</span>' +
-      '<div class="ds">'+u.desc+'</div></span><span class="now">'+u.now()+'</span>';
+      (u.special ? '<span class="badge">特殊能力</span>' : '') +
+      '<div class="ds">'+(typeof u.desc==='function' ? u.desc() : u.desc)+'</div></span><span class="now">'+u.now()+'</span>';
     b.addEventListener('click', function(){ chooseUpgrade(u); });
     box.appendChild(b);
   });
@@ -645,84 +824,82 @@ function gainXP(n){
 }
 
 /* ---------------- spawning ---------------- */
-/* Difficulty: steady growth per stage + a hard jump every 10 stages (tier). */
-function enemyHP(base){
-  var s=G.stage, tier=tierOf(s);
-  return base * (1 + (s-1)*0.16) * Math.pow(1.85, tier);
-}
-function enemyDmg(base){
-  var s=G.stage, tier=tierOf(s);
-  return base * (1 + (s-1)*0.055) * (1 + tier*0.38);
-}
-function enemySpeedMul(){ return 1 + Math.min(0.55,(G.stage-1)*0.02) + tierOf(G.stage)*0.13; }
+/* Smooth per-stage scaling (see hpMul/dmgMul) — stage 20 is ~13% tougher
+   than 19, not double. */
+function enemyHP(base){ return base * hpMul(G.stage); }
+function enemyDmg(base){ return base * dmgMul(G.stage); }
+function enemySpeedMul(){ return 1 + Math.min(0.5,(G.stage-1)*0.018); }
 function pickType(){
-  var s=G.stage, tier=tierOf(s);
-  /* [type, unlockStage, weight] — hard types get heavier every tier */
+  var s=G.stage;
+  /* [type, unlockStage, baseWeight, weightGrowthPerStage] — hard types
+     gradually take a bigger share as stages go by */
   var table=[
-    ['swarm',1,26],['basic',1,24],['zigzag',1,18],
-    ['shooter',2,13+tier*3],['dasher',3,12+tier*3],['splitter',4,8+tier*2],
-    ['tank',4,5+tier*2],['shield',5,8+tier*3],['spreader',6,8+tier*3],
-    ['sniper',7,6+tier*3],['bomber',8,6+tier*3],['spinner',9,5+tier*3],
-    ['elite',10,2+tier*2]
+    ['swarm',1,26,0],['basic',1,24,0],['zigzag',1,16,0.2],
+    ['shooter',2,10,0.55],['dasher',3,9,0.55],['splitter',4,6,0.4],
+    ['tank',4,4,0.35],['shield',5,6,0.5],['spreader',6,6,0.5],
+    ['sniper',7,4.5,0.5],['bomber',8,4.5,0.5],['spinner',9,4,0.5],
+    ['elite',12,1.2,0.28]
   ];
-  var pool=table.filter(function(r){return s>=r[1];});
+  var pool=table.filter(function(r){return s>=r[1];})
+    .map(function(r){ return [r[0], r[1], r[2] + Math.max(0,s-r[1])*r[3]]; });
   var total=pool.reduce(function(a,r){return a+r[2];},0), roll=Math.random()*total;
   for(var i=0;i<pool.length;i++){ roll-=pool[i][2]; if(roll<=0) return pool[i][0]; }
   return 'basic';
 }
 function spawnEnemy(forceType, fx, fy){
-  var s=G.stage, tier=tierOf(s);
+  var s=G.stage;
   var type=forceType||pickType();
   var x=fx!==undefined?fx:rand(36,W-36);
   var e={ id:uid++, type:type, x:x, y:fy!==undefined?fy:-42, t:rand(0,6), fireT:rand(1.1,2.4), flash:0, vx:0, vy:0 };
   var sm=enemySpeedMul();
-  if(type==='swarm'){ e.kind=Math.random()<0.5?'police':'gang'; e.r=13; e.hp=e.maxHp=enemyHP(9); e.speed=rand(86,118)*sm; e.xp=1; e.score=60; e.dmg=enemyDmg(9); }
-  else if(type==='basic'){ e.kind=Math.random()<0.55?'police':'gang'; e.r=21; e.hp=e.maxHp=enemyHP(17); e.speed=rand(56,78)*sm; e.xp=1; e.score=100; e.dmg=enemyDmg(12); }
-  else if(type==='zigzag'){ e.kind=Math.random()<0.5?'gang':'police'; e.r=20; e.hp=e.maxHp=enemyHP(16); e.speed=rand(72,96)*sm; e.xp=1; e.score=120; e.dmg=enemyDmg(12); e.amp=rand(50,92); }
-  else if(type==='shooter'){ e.kind='police'; e.r=22; e.hp=e.maxHp=enemyHP(32); e.speed=rand(42,54)*sm; e.xp=2; e.score=200; e.dmg=enemyDmg(12); e.stopY=rand(105,185); }
-  else if(type==='dasher'){ e.kind='gang'; e.r=20; e.hp=e.maxHp=enemyHP(24); e.speed=rand(50,62)*sm; e.xp=2; e.score=220; e.dmg=enemyDmg(16); e.dashState=0; e.dashT=rand(0.8,1.3); }
-  else if(type==='splitter'){ e.kind='gang'; e.r=24; e.hp=e.maxHp=enemyHP(38); e.speed=rand(44,56)*sm; e.xp=2; e.score=240; e.dmg=enemyDmg(13); }
-  else if(type==='shield'){ e.kind='police'; e.r=23; e.hp=e.maxHp=enemyHP(42); e.speed=rand(34,44)*sm; e.xp=3; e.score=320; e.dmg=enemyDmg(14); e.shield=e.shieldMax=enemyHP(55); }
-  else if(type==='spreader'){ e.kind='gang'; e.r=23; e.hp=e.maxHp=enemyHP(46); e.speed=rand(40,50)*sm; e.xp=3; e.score=340; e.dmg=enemyDmg(13); e.stopY=rand(120,200); }
-  else if(type==='sniper'){ e.kind='police'; e.r=21; e.hp=e.maxHp=enemyHP(30); e.speed=rand(46,58)*sm; e.xp=3; e.score=360; e.dmg=enemyDmg(12); e.stopY=rand(84,130); e.aimT=0; }
-  else if(type==='bomber'){ e.kind='gang'; e.r=22; e.hp=e.maxHp=enemyHP(40); e.speed=rand(38,48)*sm; e.xp=3; e.score=360; e.dmg=enemyDmg(13); e.stopY=rand(110,175); }
-  else if(type==='spinner'){ e.kind='police'; e.r=24; e.hp=e.maxHp=enemyHP(58); e.speed=rand(30,40)*sm; e.xp=4; e.score=460; e.dmg=enemyDmg(14); e.spinA=rand(0,6); }
-  else if(type==='elite'){ e.kind=Math.random()<0.5?'police':'gang'; e.r=43; e.hp=e.maxHp=enemyHP(340); e.speed=rand(22,30)*sm; e.xp=12; e.score=1500; e.dmg=enemyDmg(24); e.stopY=rand(120,165); }
-  else { e.type='tank'; e.kind=Math.random()<0.5?'police':'gang'; e.r=34; e.hp=e.maxHp=enemyHP(125); e.speed=rand(26,35)*sm; e.xp=5; e.score=500; e.dmg=enemyDmg(20); }
+  if(type==='swarm'){ e.kind=Math.random()<0.5?'police':'gang'; e.r=13; e.hp=e.maxHp=enemyHP(7); e.speed=rand(86,118)*sm; e.xp=1; e.score=60; e.dmg=enemyDmg(9); }
+  else if(type==='basic'){ e.kind=Math.random()<0.55?'police':'gang'; e.r=21; e.hp=e.maxHp=enemyHP(13); e.speed=rand(56,78)*sm; e.xp=1; e.score=100; e.dmg=enemyDmg(12); }
+  else if(type==='zigzag'){ e.kind=Math.random()<0.5?'gang':'police'; e.r=20; e.hp=e.maxHp=enemyHP(12); e.speed=rand(72,96)*sm; e.xp=1; e.score=120; e.dmg=enemyDmg(12); e.amp=rand(50,92); }
+  else if(type==='shooter'){ e.kind='police'; e.r=22; e.hp=e.maxHp=enemyHP(24); e.speed=rand(42,54)*sm; e.xp=2; e.score=200; e.dmg=enemyDmg(12); e.stopY=rand(105,185); }
+  else if(type==='dasher'){ e.kind='gang'; e.r=20; e.hp=e.maxHp=enemyHP(18); e.speed=rand(50,62)*sm; e.xp=2; e.score=220; e.dmg=enemyDmg(16); e.dashState=0; e.dashT=rand(0.8,1.3); }
+  else if(type==='splitter'){ e.kind='gang'; e.r=24; e.hp=e.maxHp=enemyHP(30); e.speed=rand(44,56)*sm; e.xp=2; e.score=240; e.dmg=enemyDmg(13); }
+  else if(type==='shield'){ e.kind='police'; e.r=23; e.hp=e.maxHp=enemyHP(32); e.speed=rand(34,44)*sm; e.xp=3; e.score=320; e.dmg=enemyDmg(14); e.shield=e.shieldMax=enemyHP(42); }
+  else if(type==='spreader'){ e.kind='gang'; e.r=23; e.hp=e.maxHp=enemyHP(36); e.speed=rand(40,50)*sm; e.xp=3; e.score=340; e.dmg=enemyDmg(13); e.stopY=rand(120,200); }
+  else if(type==='sniper'){ e.kind='police'; e.r=21; e.hp=e.maxHp=enemyHP(23); e.speed=rand(46,58)*sm; e.xp=3; e.score=360; e.dmg=enemyDmg(12); e.stopY=rand(84,130); e.aimT=0; }
+  else if(type==='bomber'){ e.kind='gang'; e.r=22; e.hp=e.maxHp=enemyHP(31); e.speed=rand(38,48)*sm; e.xp=3; e.score=360; e.dmg=enemyDmg(13); e.stopY=rand(110,175); }
+  else if(type==='spinner'){ e.kind='police'; e.r=24; e.hp=e.maxHp=enemyHP(45); e.speed=rand(30,40)*sm; e.xp=4; e.score=460; e.dmg=enemyDmg(14); e.spinA=rand(0,6); }
+  else if(type==='elite'){ e.kind=Math.random()<0.5?'police':'gang'; e.r=43; e.hp=e.maxHp=enemyHP(260); e.speed=rand(22,30)*sm; e.xp=12; e.score=1500; e.dmg=enemyDmg(24); e.stopY=rand(120,165); }
+  else { e.type='tank'; e.kind=Math.random()<0.5?'police':'gang'; e.r=34; e.hp=e.maxHp=enemyHP(95); e.speed=rand(26,35)*sm; e.xp=5; e.score=500; e.dmg=enemyDmg(20); }
   G.enemies.push(e);
   return e;
 }
 /* formations & rushes: lots of enemies, made to be mowed down */
 function spawnFormation(){
-  var s=G.stage, tier=tierOf(s), roll=Math.random();
+  var s=G.stage, roll=Math.random();
   var cx=rand(80,W-80), i, n;
+  var grow=Math.min(4, Math.floor(s/5)); /* formations widen a little every few stages */
   if(roll<0.30){ /* horizontal line */
-    n=5+Math.floor(Math.random()*4)+Math.min(3,tier);
+    n=4+Math.floor(Math.random()*3)+grow;
     var lt=Math.random()<0.55?'swarm':(Math.random()<0.5?'basic':'zigzag');
     for(i=0;i<n;i++) spawnEnemy(lt, clamp(cx+(i-(n-1)/2)*46,26,W-26), -42-Math.abs(i-(n-1)/2)*10);
   } else if(roll<0.48){ /* V formation */
     n=7;
     for(i=0;i<n;i++){ var d=i-(n-1)/2; spawnEnemy(i===3&&s>=3?'dasher':'zigzag', clamp(cx+d*44,26,W-26), -42-Math.abs(d)*34); }
   } else if(roll<0.62 && s>=3){ /* pincer columns from both sides */
-    n=4+Math.floor(Math.random()*3)+tier;
+    n=3+Math.floor(Math.random()*3)+grow;
     for(i=0;i<n;i++){
       var L=spawnEnemy('swarm', 24, -40-i*52); L.vx=rand(26,44);
       var R=spawnEnemy('swarm', W-24, -40-i*52); R.vx=-rand(26,44);
     }
   } else if(roll<0.76 && s>=4){ /* escort: big one + guards */
-    spawnEnemy(s>=10&&Math.random()<0.3?'elite':'tank', cx);
+    spawnEnemy(s>=12&&Math.random()<0.3?'elite':'tank', cx);
     for(i=0;i<4;i++) spawnEnemy(Math.random()<0.5?'basic':'shooter', clamp(cx+(i-1.5)*62,28,W-28), -70);
   } else if(roll<0.88 && s>=5){ /* shield wall */
-    n=3+Math.min(2,tier);
+    n=3+Math.min(2,Math.floor(s/7));
     for(i=0;i<n;i++) spawnEnemy('shield', clamp(cx+(i-(n-1)/2)*64,34,W-34), -46);
     for(i=0;i<3;i++) spawnEnemy('shooter', clamp(cx+(i-1)*58,28,W-28), -110);
   } else {
-    n=2+Math.floor(Math.random()*3)+Math.min(2,tier);
+    n=2+Math.floor(Math.random()*3)+Math.min(2,Math.floor(s/8));
     for(i=0;i<n;i++) spawnEnemy(null, clamp(cx+(i-(n-1)/2)*54,28,W-28), -42-i*26);
   }
 }
 function startRush(){
-  var n=14+tierOf(G.stage)*6+Math.min(8,G.stage);
+  var n=Math.min(34, 8+Math.round(G.stage*0.8));
   var side=Math.random()<0.5?-1:1;
   for(var i=0;i<n;i++){
     G.queue.push({ delay:i*0.13, type:Math.random()<0.75?'swarm':'zigzag',
@@ -731,14 +908,15 @@ function startRush(){
   banner('🌊 ラッシュ！ 🌊<small>一気に浄化しちゃえ！</small>', 1100);
 }
 function spawnBoss(){
-  var s=G.stage, tier=tierOf(s);
+  var s=G.stage;
   var police=(s%2===1);
-  var hp=560*(1+(s-1)*0.68)*Math.pow(2.0,tier);
+  /* smooth boss HP: gentle at first (plain early game), ~+9%/stage later */
+  var hp=(260+170*(1-Math.exp(-(s-1)/6)))*(1+(s-1)*0.58)*Math.pow(1.05,s-1);
   G.boss={
     id:uid++, boss:true, kind:police?'police':'gang',
-    name:(police?'🚨 署長さん':'😎 ギャングのボス')+'（STAGE '+s+'）'+(tier>0?' '+'★'.repeat(tier):''),
+    name:(police?'🚨 署長さん':'😎 ギャングのボス')+'（STAGE '+s+'）',
     x:W/2, y:-80, r:52, hp:hp, maxHp:hp, t:0, entered:false,
-    fireT:1.2, pattern:0, summonT:5.5, flash:0, xp:26+s*2, score:2000+s*500, dmg:enemyDmg(22)
+    fireT:1.2, pattern:0, summonT:6.5, flash:0, xp:12+s*2, score:2000+s*500, dmg:enemyDmg(22)
   };
   G.phase='boss';
   banner('⚠️ WARNING ⚠️<small>'+(police?'署長さんが来た！':'ギャングのボスが来た！')+'</small>',1600);
@@ -766,7 +944,7 @@ function dropItem(x,y,force){
   } else {
     pick = pool.filter(function(p){return p.id===force;})[0] || pool[0];
   }
-  G.drops.push({ id:pick.id, icon:pick.icon, x:x, y:y, vy:78, t:rand(0,6), r:19 });
+  G.drops.push({ id:pick.id, icon:pick.icon, x:x, y:y, vy:78, t:rand(0,6), r:23 });
 }
 function dropOrbs(x,y,n){
   var vals=[];
@@ -776,12 +954,12 @@ function dropOrbs(x,y,n){
   vals.forEach(function(v){
     var a=rand(0,Math.PI*2), sp=rand(30,120);
     G.orbs.push({ x:x, y:y, vx:Math.cos(a)*sp, vy:Math.sin(a)*sp-30, val:v,
-      r:v>=10?11:(v>=5?9:7), t:rand(0,6), rot:rand(0,6) });
+      r:v>=10?14:(v>=5?11:9), t:rand(0,6), rot:rand(0,6) });
   });
   if(G.orbs.length>260){ /* merge overflow into gold candies to keep perf */
     var extra=G.orbs.splice(0,G.orbs.length-260);
     var sum=extra.reduce(function(a,o){return a+o.val;},0);
-    if(sum>0) G.orbs.push({x:x,y:y,vx:0,vy:-20,val:sum,r:12,t:0,rot:0});
+    if(sum>0) G.orbs.push({x:x,y:y,vx:0,vy:-20,val:sum,r:15,t:0,rot:0});
   }
 }
 function explode(x,y,n,hue,up){
@@ -809,15 +987,15 @@ function fireBullets(){
   var p = G.player, it = G.items, s = G.stats;
   var way = it.way;
   var angles = {1:[0],2:[-0.07,0.07],3:[-0.15,0,0.15],4:[-0.21,-0.07,0.07,0.21],5:[-0.27,-0.135,0,0.135,0.27]}[way];
-  var bSpeed = 560 + it.joint*26;
+  var bSpeed = 540 + it.joint*18;
   var pierce = it.mushroom>0, rainbow = it.rainbow>0;
   angles.forEach(function(a, i){
     var crit = Math.random() < s.crit;
-    var dmg = 11 * s.atk * (pierce?1.7:1) * (rainbow?1.45:1) * (crit?3:1);
+    var dmg = 9 * s.atk * (pierce?1.7:1) * (rainbow?1.45:1) * (crit?3:1);
     var off = (i - (way-1)/2) * 13;
     G.bullets.push({
       x:p.x+off, y:p.y-24, vx:Math.sin(a)*bSpeed, vy:-Math.cos(a)*bSpeed,
-      r:(pierce?17:9.5) * s.smoke * (rainbow?1.35:1),
+      r:(pierce?16:8) * s.smoke * (rainbow?1.35:1),
       dmg:dmg, pierce:pierce, rainbow:rainbow, crit:crit, hue:rand(0,360), hitIds:{}
     });
   });
@@ -826,7 +1004,7 @@ function fireBullets(){
     var bx = p.x + (b===0?-46:46), by = p.y+16;
     var crit2 = Math.random() < s.crit;
     G.bullets.push({ x:bx, y:by-16, vx:0, vy:-bSpeed*0.94, r:7.5*s.smoke,
-      dmg:6.5*s.atk*(crit2?3:1), pierce:false, rainbow:rainbow, crit:crit2, hue:rand(0,360), hitIds:{} });
+      dmg:5.5*s.atk*(crit2?3:1), pierce:false, rainbow:rainbow, crit:crit2, hue:rand(0,360), hitIds:{} });
   }
   sfx('shoot');
 }
@@ -858,21 +1036,24 @@ function killEnemy(e, byPizza){
   addText(e.x, e.y, '+'+gained, G.combo>=20?'#ff9de2':'#ffe66d', e.r>30?20:14);
   /* sparkly cute purification burst */
   var hue=e.kind==='police'?215:315;
-  explode(e.x, e.y, e.r>38?44:(e.r>28?32:20), hue, true);
-  explode(e.x, e.y, 8, rand(0,360), true);
+  var sparkle=Math.min(20, Math.floor(G.combo*0.55)) + Math.min(10, G.level);
+  explode(e.x, e.y, (e.r>38?34:(e.r>28?24:12)) + sparkle, hue, true);
+  if (G.combo>=8) explode(e.x, e.y, 8, rand(0,360), true);
   if(e.r>28) ringBurst(e.x, e.y, hue, e.r*2.6);
   dropOrbs(e.x, e.y, e.xp);
   if(e.type==='splitter' && !byPizza){
     for(var i=0;i<2;i++){ var c=spawnEnemy('swarm', e.x+(i===0?-18:18), e.y); c.vx=(i===0?-70:70); }
   }
   if(!byPizza){
-    var chance=e.type==='elite'?1:(e.type==='tank'?0.45:0.055);
+    var chance=e.type==='elite'?1:(e.type==='tank'?0.4:0.035+Math.min(0.035,G.stage*0.002));
     if(Math.random()<chance) dropItem(e.x, e.y);
   }
-  /* chain explosion: big kills + every 15 combo detonate neighbours */
-  if(e.type==='tank'||e.type==='elite'||G.combo%15===0){
-    G.booms.push({ x:e.x, y:e.y, r:e.type==='elite'?120:88, dmg:enemyHP(26)*(1+G.stats.atk*0.35) });
-    if(G.combo%15===0 && G.combo>0){ addText(G.player.x, G.player.y-64, G.combo+' COMBO!', '#ff6bd5', 24); sfx('combo'); }
+  /* chain explosion: big kills + combo milestones detonate neighbours;
+     the milestone comes sooner as you level up (more exhilaration later) */
+  var chainEvery=Math.max(10, 20-Math.floor((G.level-1)/2));
+  if(e.type==='tank'||e.type==='elite'||G.combo%chainEvery===0){
+    G.booms.push({ x:e.x, y:e.y, r:e.type==='elite'?120:88, dmg:enemyHP(18)*(0.7+G.stats.atk*0.3) });
+    if(G.combo%chainEvery===0 && G.combo>0){ addText(G.player.x, G.player.y-64, G.combo+' COMBO!', '#ff6bd5', 24); sfx('combo'); }
   }
   if(e.type==='elite'){ G.hitstop=Math.max(G.hitstop,0.055); G.shake=Math.max(G.shake,8); }
   else if(G.combo>0 && G.combo%25===0) G.shake=Math.max(G.shake,5);
@@ -892,7 +1073,7 @@ function killBoss(){
   G.shake = 12; G.flash = 0.5; G.flashColor='255,230,120';
   dropOrbs(b.x, b.y, b.xp);
   dropItem(b.x-44, b.y);
-  dropItem(b.x+44, b.y);
+  if (G.stage>=5) dropItem(b.x+44, b.y);
   G.boss = null;
   G.phase = 'clear'; G.clearTimer = 2.4;
   G.ebullets.length = 0;
@@ -930,6 +1111,192 @@ function applyItem(d){
     }
   }
   updateHUD();
+}
+
+/* ---------------- special abilities: auto-fire logic ---------------- */
+function hurtEnemy(e, dmg){
+  if (!e || e.hp<=0) return;
+  if (e.shield>0){
+    e.shield -= dmg;
+    if (e.shield<=0){
+      e.hp += e.shield; e.shield = 0;
+      addText(e.x, e.y-e.r-8, '盾破壊!', '#ffe66d', 17); G.score += 150; ringBurst(e.x,e.y,48,64);
+    }
+  } else e.hp -= dmg;
+  e.flash = 0.1;
+  if (e.hp<=0){
+    if (e.boss) killBoss();
+    else if (G.enemies.indexOf(e)>=0){ G.enemies.splice(G.enemies.indexOf(e),1); killEnemy(e,false); }
+  }
+}
+function allTargets(){ return G.boss ? G.enemies.concat([G.boss]) : G.enemies.slice(); }
+function updateSpecials(dt){
+  var p = G.player, sp = G.specials;
+
+  /* --- shockwave --- */
+  var d = specDef('shock');
+  if (sp.shock.lv>0){
+    sp.shock.t -= dt;
+    if (sp.shock.t<=0){
+      var R = d.radius(sp.shock.lv);
+      var near = allTargets().filter(function(e){ return dist2(e.x,e.y,p.x,p.y) < (R+e.r)*(R+e.r); });
+      if (near.length || G.ebullets.length){
+        sp.shock.t = d.interval(sp.shock.lv);
+        G.shockFx.push({ x:p.x, y:p.y, r:12, maxR:R, t:0.4 });
+        G.ebullets = G.ebullets.filter(function(bl){
+          if (dist2(bl.x,bl.y,p.x,p.y) < R*R*0.85){ explode(bl.x,bl.y,3,150); return false; }
+          return true;
+        });
+        near.forEach(function(e){
+          if (!e.boss){
+            var dx=e.x-p.x, dy=e.y-p.y, len=Math.max(1,Math.hypot(dx,dy));
+            e.vx = (e.vx||0) + dx/len*170;
+          }
+          hurtEnemy(e, d.dmg(sp.shock.lv));
+        });
+        explode(p.x, p.y, 16, 150, true);
+        G.shake = Math.max(G.shake, 3);
+        sfx('shock');
+      } else sp.shock.t = 0.25;
+    }
+  }
+  G.shockFx = G.shockFx.filter(function(f){
+    f.t -= dt; f.r += (f.maxR-f.r)*Math.min(1,dt*13); return f.t>0;
+  });
+
+  /* --- homing smoke shots --- */
+  d = specDef('homing');
+  if (sp.homing.lv>0){
+    sp.homing.t -= dt;
+    if (sp.homing.t<=0){
+      var targets = allTargets().filter(function(e){ return e.y>-20; })
+        .sort(function(a,b){ return dist2(a.x,a.y,p.x,p.y)-dist2(b.x,b.y,p.x,p.y); });
+      if (targets.length){
+        sp.homing.t = d.interval(sp.homing.lv);
+        var n = d.count(sp.homing.lv);
+        for (var i=0;i<n;i++){
+          var a = -Math.PI/2 + (i-(n-1)/2)*0.42;
+          G.homingShots.push({ x:p.x, y:p.y-18, vx:Math.cos(a)*300, vy:Math.sin(a)*300,
+            targetId:targets[i%targets.length].id, dmg:d.dmg(sp.homing.lv), r:9, t:0 });
+        }
+        sfx('homing');
+      } else sp.homing.t = 0.3;
+    }
+  }
+  G.homingShots = G.homingShots.filter(function(sh){
+    sh.t += dt;
+    var tgt = null, list = allTargets();
+    for (var i=0;i<list.length;i++) if (list[i].id===sh.targetId && list[i].hp>0) tgt = list[i];
+    if (!tgt && list.length){
+      list.sort(function(a,b){ return dist2(a.x,a.y,sh.x,sh.y)-dist2(b.x,b.y,sh.x,sh.y); });
+      tgt = list[0]; sh.targetId = tgt.id;
+    }
+    if (tgt){
+      var dx=tgt.x-sh.x, dy=tgt.y-sh.y, len=Math.max(1,Math.hypot(dx,dy));
+      sh.vx += dx/len*1050*dt; sh.vy += dy/len*1050*dt;
+      var spd=Math.hypot(sh.vx,sh.vy), maxSpd=470;
+      if (spd>maxSpd){ sh.vx*=maxSpd/spd; sh.vy*=maxSpd/spd; }
+    }
+    sh.x += sh.vx*dt; sh.y += sh.vy*dt;
+    if (Math.random()<0.75)
+      G.parts.push({ x:sh.x, y:sh.y, vx:rand(-14,14), vy:rand(-14,14), life:0.3, maxLife:0.3,
+        r:rand(2.5,5), shape:'dot', rot:0, vr:0, color:'hsla(160,95%,72%,0.8)' });
+    for (var j=0;j<list.length;j++){
+      var e=list[j], rr=sh.r+e.r*0.92;
+      if (e.hp>0 && dist2(sh.x,sh.y,e.x,e.y) < rr*rr){
+        explode(sh.x, sh.y, 9, 160, true);
+        list.forEach(function(o){
+          if (o!==e && !o.boss && o.hp>0 && dist2(sh.x,sh.y,o.x,o.y) < 46*46) hurtEnemy(o, sh.dmg*0.4);
+        });
+        hurtEnemy(e, sh.dmg);
+        sfx('hit');
+        return false;
+      }
+    }
+    return sh.t<2.8 && sh.y>-50 && sh.y<H+50 && sh.x>-50 && sh.x<W+50;
+  });
+
+  /* --- orbiting smoke orbs --- */
+  d = specDef('orbit');
+  if (sp.orbit.lv>0){
+    sp.orbit.angle += dt*(2.2 + sp.orbit.lv*0.14);
+    var cnt = d.count(sp.orbit.lv), oR = d.radius(sp.orbit.lv), orbR = 12 + sp.orbit.lv*1.6;
+    for (var k=0;k<cnt;k++){
+      var oa = sp.orbit.angle + k*(Math.PI*2/cnt);
+      var ox = p.x + Math.cos(oa)*oR, oy = p.y + Math.sin(oa)*oR*0.92;
+      allTargets().forEach(function(e){
+        var rr = orbR + e.r*0.8;
+        if (e.hp>0 && (e.orbitCd||0) < G.time && dist2(ox,oy,e.x,e.y) < rr*rr){
+          e.orbitCd = G.time + 0.45;
+          explode(ox, oy, 6, 130, true);
+          hurtEnemy(e, d.dmg(sp.orbit.lv));
+        }
+      });
+      G.ebullets = G.ebullets.filter(function(bl){
+        if (dist2(ox,oy,bl.x,bl.y) < (orbR+7)*(orbR+7)){ explode(bl.x,bl.y,4,160); return false; }
+        return true;
+      });
+    }
+  }
+
+  /* --- lightning --- */
+  d = specDef('bolt');
+  if (sp.bolt.lv>0){
+    sp.bolt.t -= dt;
+    if (sp.bolt.t<=0){
+      var bt = allTargets().filter(function(e){ return e.y>0; })
+        .sort(function(a,b){ return b.hp-a.hp; }).slice(0, d.count(sp.bolt.lv));
+      if (bt.length){
+        sp.bolt.t = d.interval(sp.bolt.lv);
+        bt.forEach(function(e){
+          G.boltsFx.push({ x:e.x, y:e.y, t:0.24, seed:rand(0,100) });
+          explode(e.x, e.y, 14, 52, true);
+          allTargets().forEach(function(o){
+            if (o!==e && !o.boss && o.hp>0 && dist2(e.x,e.y,o.x,o.y) < 58*58)
+              hurtEnemy(o, d.dmg(sp.bolt.lv)*0.45);
+          });
+          hurtEnemy(e, d.dmg(sp.bolt.lv));
+        });
+        G.flash = Math.max(G.flash, 0.14); G.flashColor = '255,244,170';
+        sfx('bolt');
+      } else sp.bolt.t = 0.3;
+    }
+  }
+  G.boltsFx = G.boltsFx.filter(function(f){ f.t -= dt; return f.t>0; });
+
+  /* --- pizza rain --- */
+  d = specDef('pizza');
+  if (sp.pizza.lv>0){
+    sp.pizza.t -= dt;
+    if (sp.pizza.t<=0){
+      var pt = allTargets().filter(function(e){ return e.y>10; });
+      if (pt.length){
+        sp.pizza.t = d.interval(sp.pizza.lv);
+        var pn = d.count(sp.pizza.lv);
+        for (var m=0;m<pn;m++){
+          var tgt2 = pt[Math.floor(Math.random()*pt.length)];
+          G.pizzaFx.push({ x:clamp(tgt2.x+rand(-26,26),30,W-30), y:clamp(tgt2.y+rand(-16,16),70,H-60),
+            t:-m*0.09, dur:0.55, dmg:d.dmg(sp.pizza.lv) });
+        }
+        toast('🍕 ピザ雨！');
+      } else sp.pizza.t = 0.5;
+    }
+  }
+  G.pizzaFx = G.pizzaFx.filter(function(f){
+    f.t += dt;
+    if (f.t >= f.dur){
+      explode(f.x, f.y, 24, 36, true);
+      ringBurst(f.x, f.y, 36, 82);
+      G.ebullets = G.ebullets.filter(function(bl){ return dist2(bl.x,bl.y,f.x,f.y) >= 76*76; });
+      allTargets().forEach(function(e){
+        if (e.hp>0 && dist2(f.x,f.y,e.x,e.y) < (76+e.r*0.5)*(76+e.r*0.5)) hurtEnemy(e, f.dmg);
+      });
+      G.shake = Math.max(G.shake, 4);
+      sfx('pizzarain');
+      return false;
+    }
+    return true;
+  });
 }
 
 /* ---------------- update ---------------- */
@@ -1007,27 +1374,30 @@ function update(dt){
 
   /* firing */
   p.fireCd -= dt;
-  var interval = 0.23 / (s.rapid * (1 + it.joint*0.13));
+  var interval = 0.30 / (s.rapid * (1 + it.joint*0.09));
   if (p.fireCd <= 0){ fireBullets(); p.fireCd = Math.max(interval, p.fireCd + interval); }
 
-  /* stage flow: dense formations + periodic rush */
-  var tier = tierOf(G.stage);
+  /* special abilities fire on their own */
+  updateSpecials(dt);
+
+  /* stage flow: spawn density and formations creep up stage by stage */
   if (G.phase==='wave'){
     G.spawnT -= dt;
-    if (G.spawnT<=0 && G.enemies.length<Math.min(88,46+G.stage*2)){
-      if (Math.random()<0.35+Math.min(0.35,G.stage*0.03)) spawnFormation(); else { spawnEnemy(); spawnEnemy(); }
-      var base = Math.max(0.34, 1.05 - G.stage*0.055 - tier*0.10);
-      G.spawnT = base * rand(0.72, 1.22);
+    if (G.spawnT<=0 && G.enemies.length<maxConcurrent(G.stage)){
+      if (Math.random()<formationChance(G.stage)) spawnFormation();
+      else { spawnEnemy(); if (G.stage>=3) spawnEnemy(); }
+      G.spawnT = spawnInterval(G.stage) * rand(0.75, 1.2);
     }
-    G.rushT -= dt;
-    if (G.rushT<=0){ startRush(); G.rushT = rand(15,20) - Math.min(5,tier*1.6); }
+    if (G.stage>=3){
+      G.rushT -= dt;
+      if (G.rushT<=0){ startRush(); G.rushT = rand(20,26) - Math.min(6,G.stage*0.22); }
+    }
   } else if (G.phase==='clear'){
     G.clearTimer -= dt;
     if (G.clearTimer<=0){
       G.stage++; G.kills = 0; G.quota = quotaFor(G.stage);
-      G.phase = 'wave'; G.spawnT = 0.7; G.rushT = Math.min(G.rushT, 12);
-      if (G.stage%10===0) banner('⚡ STAGE '+G.stage+' ⚡<small>難易度アップ！ '+stageFlavor(G.stage)+'</small>', 1900);
-      else banner('STAGE ' + G.stage + '<small>' + stageFlavor(G.stage) + '</small>', 1500);
+      G.phase = 'wave'; G.spawnT = 0.8; G.rushT = Math.max(G.rushT, 14);
+      banner('STAGE ' + G.stage + '<small>' + stageFlavor(G.stage) + '</small>', 1500);
       updateHUD();
     }
   }
@@ -1035,13 +1405,14 @@ function update(dt){
   if (G.queue.length){
     G.queue = G.queue.filter(function(q){
       q.delay -= dt;
-      if (q.delay<=0){ if(G.enemies.length<96) spawnEnemy(q.type, q.x, q.y); return false; }
+      if (q.delay<=0){ if(G.enemies.length<maxConcurrent(G.stage)+16) spawnEnemy(q.type, q.x, q.y); return false; }
       return true;
     });
   }
 
   /* enemies */
-  var fireRateMul = 1 + tier*0.22 + Math.min(0.4,(G.stage-1)*0.02);
+  var fireRateMul = 1 + Math.min(0.8,(G.stage-1)*0.032);
+  var bSpd = 158 + G.stage*3; /* enemy bullet speed creeps up per stage */
   G.enemies = G.enemies.filter(function(e){
     e.t += dt; if (e.flash>0) e.flash-=dt;
     if (e.vx){ e.x += e.vx*dt; e.vx *= Math.pow(0.35, dt); if(Math.abs(e.vx)<2) e.vx=0; }
@@ -1053,7 +1424,7 @@ function update(dt){
     else if (e.type==='shield'){
       e.y += e.speed*dt; e.x += Math.sin(e.t*0.9)*22*dt;
       e.fireT -= dt;
-      if (e.fireT<=0 && e.y>40){ enemyShoot(e, aimed, 175+G.stage*4, 6, enemyDmg(9), 'bullet'); e.fireT=rand(2.4,3.2)/fireRateMul; }
+      if (e.fireT<=0 && e.y>40){ enemyShoot(e, aimed, bSpd, 6, enemyDmg(9), 'bullet'); e.fireT=rand(2.4,3.2)/fireRateMul; }
     }
     else if (e.type==='shooter' || e.type==='spreader' || e.type==='bomber' || e.type==='elite'){
       if (e.y < e.stopY) e.y += e.speed*dt;
@@ -1061,20 +1432,20 @@ function update(dt){
       e.fireT -= dt;
       if (e.fireT<=0 && e.y>30){
         if (e.type==='shooter'){
-          enemyShoot(e, aimed, 178+G.stage*5, 6, enemyDmg(9), 'bullet');
-          if (G.stage>=6 || tier>=1){ enemyShoot(e, aimed-0.22, 178+G.stage*5, 6, enemyDmg(9), 'bullet'); enemyShoot(e, aimed+0.22, 178+G.stage*5, 6, enemyDmg(9), 'bullet'); }
+          enemyShoot(e, aimed, bSpd+4, 6, enemyDmg(9), 'bullet');
+          if (G.stage>=8){ enemyShoot(e, aimed-0.22, bSpd+4, 6, enemyDmg(9), 'bullet'); enemyShoot(e, aimed+0.22, bSpd+4, 6, enemyDmg(9), 'bullet'); }
           e.fireT = rand(1.8,2.5)/fireRateMul;
         } else if (e.type==='spreader'){
-          var cnt = 5 + Math.min(4, tier*2);
-          for (var j=0;j<cnt;j++) enemyShoot(e, aimed+(j-(cnt-1)/2)*0.24, 158+G.stage*4, 7, enemyDmg(9), 'fire');
+          var cnt = 5 + Math.min(4, Math.floor(Math.max(0,G.stage-6)/6));
+          for (var j=0;j<cnt;j++) enemyShoot(e, aimed+(j-(cnt-1)/2)*0.24, bSpd-14, 7, enemyDmg(9), 'fire');
           e.fireT = rand(2.1,2.8)/fireRateMul;
         } else if (e.type==='bomber'){
           G.bombs.push({ x:e.x, y:e.y+14, sx:e.x, sy:e.y+14, tx:p.x+rand(-24,24), ty:p.y+rand(-18,18), t:0, dur:0.95, dmg:enemyDmg(17) });
           e.fireT = rand(2.5,3.3)/fireRateMul;
         } else { /* elite radial + aimed */
-          var rc = 10 + tier*4;
-          for (var k=0;k<rc;k++) enemyShoot(e, (k/rc)*Math.PI*2 + e.t, 132+G.stage*3, 6.5, enemyDmg(10), 'fire');
-          enemyShoot(e, aimed, 205+G.stage*4, 6, enemyDmg(11), 'bullet');
+          var rc = Math.min(18, 10 + Math.floor(G.stage/4));
+          for (var k=0;k<rc;k++) enemyShoot(e, (k/rc)*Math.PI*2 + e.t, bSpd-34, 6.5, enemyDmg(10), 'fire');
+          enemyShoot(e, aimed, bSpd+34, 6, enemyDmg(11), 'bullet');
           e.fireT = rand(1.9,2.5)/fireRateMul;
         }
       }
@@ -1085,18 +1456,18 @@ function update(dt){
       e.fireT -= dt;
       if (e.y>30 && e.fireT<=0.95 && e.fireT>0) e.aimT = 1; else e.aimT = 0;
       if (e.fireT<=0 && e.y>30){
-        enemyShoot(e, aimed, 395+G.stage*7, 5, enemyDmg(15), 'bullet');
+        enemyShoot(e, aimed, 355+G.stage*5, 5, enemyDmg(15), 'bullet');
         sfx('sniper');
         e.fireT = rand(2.6,3.4)/fireRateMul;
       }
     }
     else if (e.type==='spinner'){
-      e.y += e.speed*dt; e.x += Math.sin(e.t*1.3)*30*dt; e.spinA += dt*(2.1+tier*0.5);
+      e.y += e.speed*dt; e.x += Math.sin(e.t*1.3)*30*dt; e.spinA += dt*(2.0+Math.min(0.9,G.stage*0.03));
       e.fireT -= dt;
       if (e.fireT<=0 && e.y>36){
-        enemyShoot(e, e.spinA, 138+G.stage*3, 6.5, enemyDmg(9), 'fire');
-        enemyShoot(e, e.spinA+Math.PI, 138+G.stage*3, 6.5, enemyDmg(9), 'fire');
-        if (tier>=1) enemyShoot(e, -e.spinA, 138+G.stage*3, 6.5, enemyDmg(9), 'fire');
+        enemyShoot(e, e.spinA, bSpd-30, 6.5, enemyDmg(9), 'fire');
+        enemyShoot(e, e.spinA+Math.PI, bSpd-30, 6.5, enemyDmg(9), 'fire');
+        if (G.stage>=14) enemyShoot(e, -e.spinA, bSpd-30, 6.5, enemyDmg(9), 'fire');
         e.fireT = 0.34/fireRateMul;
       }
     }
@@ -1109,7 +1480,7 @@ function update(dt){
         if (e.dashT<=0){
           e.dashState=2;
           var dx=p.x-e.x, dy=p.y-e.y, len=Math.max(1,Math.hypot(dx,dy));
-          var dsp=275+G.stage*4+tier*36;
+          var dsp=258+G.stage*3.5;
           e.vx = dx/len*dsp; e.vy = Math.abs(dy/len)*dsp+70;
         }
       } else { e.x += e.vx*dt; e.y += e.vy*dt; e.vx*=Math.pow(0.6,dt); }
@@ -1118,8 +1489,8 @@ function update(dt){
       e.y += e.speed*dt; e.x += Math.sin(e.t*0.8)*20*dt;
       e.fireT -= dt;
       if (e.fireT<=0 && e.y>40){
-        var n2 = 3 + Math.min(4, Math.floor(G.stage/4)+tier);
-        for (var j2=0;j2<n2;j2++) enemyShoot(e, (j2-(n2-1)/2)*0.28, 152+G.stage*4, 6.5, enemyDmg(10), j2%2?'fire':'bullet');
+        var n2 = 3 + Math.min(4, Math.floor(G.stage/5));
+        for (var j2=0;j2<n2;j2++) enemyShoot(e, (j2-(n2-1)/2)*0.28, bSpd-16, 6.5, enemyDmg(10), j2%2?'fire':'bullet');
         e.fireT = rand(2.0,2.8)/fireRateMul;
       }
     }
@@ -1127,34 +1498,34 @@ function update(dt){
     return e.y < H+64;
   });
 
-  /* boss: more patterns & summons per tier */
+  /* boss: patterns and summons grow a little every stage */
   if (G.boss){
     var b = G.boss;
     b.t += dt; if (b.flash>0) b.flash-=dt;
     if (!b.entered){ b.y += 100*dt; if (b.y>=128){ b.y=128; b.entered=true; } }
     else {
-      b.x = W/2 + Math.sin(b.t*(0.55+tier*0.1)) * (W*0.30);
+      b.x = W/2 + Math.sin(b.t*(0.5+G.stage*0.012)) * (W*0.30);
       b.y = 128 + Math.sin(b.t*1.15) * 26;
       b.fireT -= dt;
       var enraged = b.hp < b.maxHp*0.35;
       if (b.fireT<=0){
-        var nPat = tier>=1 ? 4 : 3;
+        var nPat = G.stage>=11 ? 4 : 3;
         var pat = b.pattern % nPat; b.pattern++;
-        var spd = 176 + G.stage*5 + tier*22 + (enraged?36:0);
+        var spd = 168 + G.stage*3.4 + (enraged?34:0);
         if (pat===0){ /* fan of bullets */
-          var cnt2 = Math.min(15, 5 + Math.floor(G.stage/2) + tier*2);
+          var cnt2 = Math.min(15, 5 + Math.floor(G.stage*0.45));
           for (var i2=0;i2<cnt2;i2++) enemyShoot(b, (i2-(cnt2-1)/2)*(0.62/Math.max(1,cnt2-3)), spd, 6.5, enemyDmg(11), 'bullet');
           b.fireT = (enraged?1.05:1.45)/fireRateMul;
         } else if (pat===1){ /* aimed burst */
           var a2 = Math.atan2(p.x-b.x, p.y-b.y);
-          var burst = tier>=2 ? [-0.3,-0.15,0,0.15,0.3] : [-0.18,0,0.18];
+          var burst = G.stage>=16 ? [-0.3,-0.15,0,0.15,0.3] : [-0.18,0,0.18];
           burst.forEach(function(off){ enemyShoot(b, a2+off, spd+42, 6.5, enemyDmg(11), 'bullet'); });
           b.fireT = (enraged?0.55:0.78)/fireRateMul;
         } else if (pat===2){ /* fireball curtain */
-          var fc = 10 + tier*4;
+          var fc = Math.min(19, 9 + Math.floor(G.stage/3));
           for (var k2=0;k2<fc;k2++) enemyShoot(b, (k2/(fc-1))*Math.PI*1.05 - Math.PI*0.02 + Math.sin(b.t)*0.18, spd*0.82, 7, enemyDmg(10), 'fire');
           b.fireT = (enraged?1.2:1.6)/fireRateMul;
-        } else { /* spiral (tier 1+) */
+        } else { /* spiral (stage 11+) */
           for (var k3=0;k3<3;k3++) enemyShoot(b, b.t*2.4 + k3*(Math.PI*2/3), spd*0.78, 6.5, enemyDmg(10), 'fire');
           b.fireT = 0.30/fireRateMul;
           if (b.pattern % 9 === 0) b.fireT = 0.9; /* brief breather */
@@ -1162,11 +1533,12 @@ function update(dt){
       }
       b.summonT -= dt;
       if (b.summonT<=0 && G.enemies.length<40){
-        var summonType = tier>=2 ? (Math.random()<0.5?'dasher':'spreader') : (tier>=1 ? 'shooter' : 'basic');
+        var summonType = G.stage>=16 ? (Math.random()<0.5?'dasher':'spreader')
+          : (G.stage>=8 ? 'shooter' : (G.stage>=3 ? 'basic' : 'swarm'));
         spawnEnemy(summonType, clamp(b.x-76,30,W-30), b.y+34);
-        spawnEnemy(tier>=1?'zigzag':'swarm', clamp(b.x+76,30,W-30), b.y+34);
-        if (tier>=1) spawnEnemy('swarm', clamp(b.x,30,W-30), b.y+52);
-        b.summonT = Math.max(4.2, 7.5 - tier*1.2);
+        spawnEnemy(G.stage>=6?'zigzag':'swarm', clamp(b.x+76,30,W-30), b.y+34);
+        if (G.stage>=14) spawnEnemy('swarm', clamp(b.x,30,W-30), b.y+52);
+        b.summonT = Math.max(4.6, 7.6 - G.stage*0.12);
       }
     }
   }
@@ -1193,13 +1565,15 @@ function update(dt){
         if (bl.crit) addText(e.x, e.y-e.r, 'CRIT!', '#ff6bd5', 16);
         explode(bl.x, bl.y, 3, bl.rainbow?bl.hue:130);
         sfx('hit');
-        /* splash: nearby enemies take 38% — crowds melt together */
-        var splashR = 40 * s.smoke;
+        /* splash: tiny at first, grows with smoke-size upgrades so crowds
+           only start melting together once you have built up */
+        var splashR = 24 * s.smoke + 8;
+        var splashFrac = clamp(0.10 + (s.smoke-1)*0.55, 0.10, 0.52);
         for (var j=0;j<targets.length;j++){
           var o = targets[j];
           if (o===e || o.boss || o.hp<=0) continue;
           if (dist2(bl.x,bl.y,o.x,o.y) < splashR*splashR){
-            o.hp -= bl.dmg*0.38; o.flash = Math.max(o.flash,0.06);
+            o.hp -= bl.dmg*splashFrac; o.flash = Math.max(o.flash,0.06);
             if (o.hp<=0 && G.enemies.indexOf(o)>=0){ G.enemies.splice(G.enemies.indexOf(o),1); killEnemy(o,false); }
           }
         }
@@ -1319,10 +1693,13 @@ function stageFlavor(s){
   if (s===7) return '狙撃手の赤いラインから逃げて！';
   if (s===8) return '爆弾投げ登場。着弾点から離れよう';
   if (s===9) return '回転砲台の渦巻き弾幕！';
-  if (s===10) return '前作の壁＆中ボス級解禁！';
-  if (s%10===0) return '敵が一気に強くなる…！';
-  if (s%10===1 && s>10) return '壁を越えた！ まだまだ行ける！';
-  return 'モクモク浄化していこう';
+  if (s===10) return '前作の壁を越えていこう！';
+  if (s===12) return '王冠のエリートが現れる…！';
+  if (s===15) return '敵の数も弾も増えてきた。特殊能力を育てよう';
+  if (s===20) return 'ここからが本番。でも一歩ずつ行ける！';
+  if (s%10===0) return '節目のステージ！ 気合い入れていこう';
+  var flavors=['モクモク浄化していこう','少しずつ敵が強くなってるよ','飴を集めてレベルアップ！','コンボと連鎖爆発を狙おう'];
+  return flavors[s%flavors.length];
 }
 
 /* ---------------- drawing ---------------- */
@@ -1332,9 +1709,9 @@ for (var si=0; si<70; si++) stars.push({ x:Math.random(), y:Math.random(), r:ran
 function drawBackground(dt){
   var hue = G ? G.hue : (performance.now()*0.008)%360;
   var g = ctx.createLinearGradient(0,0,0,H);
-  g.addColorStop(0, 'hsl('+hue+',72%,17%)');
-  g.addColorStop(0.55, 'hsl('+((hue+55)%360)+',78%,11%)');
-  g.addColorStop(1, 'hsl('+((hue+120)%360)+',72%,16%)');
+  g.addColorStop(0, 'hsl('+hue+',52%,12%)');
+  g.addColorStop(0.55, 'hsl('+((hue+55)%360)+',55%,8%)');
+  g.addColorStop(1, 'hsl('+((hue+120)%360)+',52%,11%)');
   ctx.fillStyle = g; ctx.fillRect(0,0,W,H);
   /* wavy psychedelic rings */
   var t = performance.now()*0.001;
@@ -1342,15 +1719,15 @@ function drawBackground(dt){
     ctx.beginPath();
     var cy = ((t*36 + i*(H/4.2)) % (H+220)) - 110;
     ctx.ellipse(W/2 + Math.sin(t*0.7+i)*46, cy, W*0.72, 62+Math.sin(t+i*1.7)*14, 0, 0, Math.PI*2);
-    ctx.strokeStyle = 'hsla('+((hue+i*64)%360)+',95%,66%,0.13)';
-    ctx.lineWidth = 17;
+    ctx.strokeStyle = 'hsla('+((hue+i*64)%360)+',80%,60%,0.055)';
+    ctx.lineWidth = 12;
     ctx.stroke();
   }
   stars.forEach(function(st){
     st.y += st.sp*dt/H; if (st.y>1.02){ st.y=-0.02; st.x=Math.random(); }
     ctx.beginPath();
     ctx.arc(st.x*W, st.y*H, st.r, 0, Math.PI*2);
-    ctx.fillStyle = 'hsla('+((st.hue+hue)%360)+',95%,78%,0.8)';
+    ctx.fillStyle = 'hsla('+((st.hue+hue)%360)+',80%,72%,0.42)';
     ctx.fill();
   });
 }
@@ -1560,23 +1937,39 @@ function draw(dt){
     G.orbs.forEach(function(o){
       var col = o.val>=10 ? ['#ffd23d','#ff9d2e','#fff3b0'] : (o.val>=5 ? ['#37c8ff','#1e7fe8','#d8f6ff'] : ['#ff7ac8','#e83e9e','#ffe0f2']);
       var pr = o.r + Math.sin(o.t*7)*1.3;
-      circle(o.x,o.y,pr+6,'hsla('+(o.val>=10?48:(o.val>=5?198:330))+',96%,70%,0.30)');
+      circle(o.x,o.y,pr+5,'hsla('+(o.val>=10?48:(o.val>=5?198:330))+',96%,78%,0.20)');
       ctx.save(); ctx.translate(o.x,o.y); ctx.rotate(o.rot||0);
-      /* wrapper ends */
-      ctx.fillStyle=col[1];
+      /* wrapper ends, dark-outlined so candy pops off the background */
+      ctx.fillStyle=col[2];
+      ctx.lineWidth=2; ctx.strokeStyle=col[1];
       [-1,1].forEach(function(sd){
         ctx.beginPath();
-        ctx.moveTo(sd*pr*0.72,0); ctx.lineTo(sd*pr*1.55,-pr*0.62); ctx.lineTo(sd*pr*1.42,0); ctx.lineTo(sd*pr*1.55,pr*0.62);
-        ctx.closePath(); ctx.fill();
+        ctx.moveTo(sd*pr*0.72,0); ctx.lineTo(sd*pr*1.6,-pr*0.66); ctx.lineTo(sd*pr*1.46,0); ctx.lineTo(sd*pr*1.6,pr*0.66);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
       });
       /* candy body with swirl */
       circle(0,0,pr,col[0]);
+      ctx.beginPath(); ctx.arc(0,0,pr,0,Math.PI*2);
+      ctx.lineWidth=2.4; ctx.strokeStyle='rgba(24,4,48,0.9)'; ctx.stroke();
       ctx.beginPath(); ctx.arc(0,0,pr*0.66,0.4,Math.PI*1.5);
       ctx.lineWidth=pr*0.3; ctx.strokeStyle=col[2]; ctx.stroke();
       ctx.beginPath(); ctx.arc(0,0,pr*0.34,Math.PI*1.1,Math.PI*2.4);
       ctx.lineWidth=pr*0.26; ctx.strokeStyle=col[1]; ctx.stroke();
       circle(-pr*0.34,-pr*0.38,pr*0.24,'rgba(255,255,255,0.95)');
       ctx.restore();
+      /* periodic sparkle glint */
+      var glint = Math.sin(o.t*5.2 + o.x*0.05);
+      if (glint > 0.72){
+        var gs = pr*(0.9+glint*0.5), gx=o.x+pr*0.55, gy=o.y-pr*0.6;
+        ctx.save(); ctx.translate(gx,gy);
+        ctx.beginPath();
+        ctx.moveTo(0,-gs); ctx.quadraticCurveTo(gs*0.16,-gs*0.16,gs,0);
+        ctx.quadraticCurveTo(gs*0.16,gs*0.16,0,gs);
+        ctx.quadraticCurveTo(-gs*0.16,gs*0.16,-gs,0);
+        ctx.quadraticCurveTo(-gs*0.16,-gs*0.16,0,-gs);
+        ctx.fillStyle='rgba(255,255,255,'+((glint-0.72)*3)+')'; ctx.fill();
+        ctx.restore();
+      }
       if(o.val>=5){
         ctx.font='800 10px sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
         ctx.lineWidth=3; ctx.strokeStyle='rgba(20,4,45,0.8)';
@@ -1586,11 +1979,15 @@ function draw(dt){
     /* drops */
     G.drops.forEach(function(d){
       var bobY = Math.sin(d.t*4)*3;
-      circle(d.x, d.y+bobY, 21, 'rgba(255,255,255,0.16)');
-      ctx.beginPath(); ctx.arc(d.x,d.y+bobY,21,0,Math.PI*2);
-      ctx.strokeStyle='hsla('+((G.time*180)%360)+',100%,76%,0.95)'; ctx.lineWidth=2.6; ctx.stroke();
-      ctx.font='25px serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
-      ctx.fillText(d.icon, d.x, d.y+bobY+1);
+      var pulse = 27 + Math.sin(d.t*6)*2.2;
+      circle(d.x, d.y+bobY, pulse+7, 'hsla('+((G.time*180)%360)+',100%,70%,0.20)');
+      circle(d.x, d.y+bobY, pulse, 'rgba(20,6,48,0.72)');
+      ctx.beginPath(); ctx.arc(d.x,d.y+bobY,pulse,0,Math.PI*2);
+      ctx.strokeStyle='#ffe66d'; ctx.lineWidth=3.2; ctx.stroke();
+      ctx.beginPath(); ctx.arc(d.x,d.y+bobY,pulse-4.5,0,Math.PI*2);
+      ctx.strokeStyle='hsla('+((G.time*180)%360)+',100%,78%,0.95)'; ctx.lineWidth=2; ctx.stroke();
+      ctx.font='34px serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+      ctx.fillText(d.icon, d.x, d.y+bobY+2);
     });
     /* sniper aim lines */
     G.enemies.forEach(function(e){
@@ -1627,42 +2024,113 @@ function draw(dt){
     });
     /* player bullets (smoke) */
     G.bullets.forEach(function(bl){
+      /* own smoke: translucent mint/white — never the orange/yellow of enemy fire */
       if (bl.rainbow){
-        circle(bl.x,bl.y,bl.r+4,'hsla('+bl.hue+',100%,68%,0.35)');
-        circle(bl.x,bl.y,bl.r,'hsla('+bl.hue+',100%,72%,0.92)');
-        circle(bl.x-bl.r*0.3,bl.y-bl.r*0.3,bl.r*0.4,'rgba(255,255,255,0.9)');
+        circle(bl.x,bl.y,bl.r+4,'hsla('+bl.hue+',95%,70%,0.20)');
+        circle(bl.x,bl.y,bl.r,'hsla('+bl.hue+',95%,76%,0.55)');
+        circle(bl.x-bl.r*0.3,bl.y-bl.r*0.3,bl.r*0.38,'rgba(255,255,255,0.75)');
       } else {
-        circle(bl.x,bl.y,bl.r+3.5,'rgba(190,255,215,0.30)');
-        circle(bl.x,bl.y,bl.r,'rgba(225,255,238,0.92)');
-        circle(bl.x-bl.r*0.3,bl.y-bl.r*0.3,bl.r*0.42,'#fff');
+        circle(bl.x,bl.y,bl.r+3.5,'rgba(110,255,200,0.16)');
+        circle(bl.x,bl.y,bl.r,'rgba(190,255,228,0.52)');
+        ctx.beginPath(); ctx.arc(bl.x,bl.y,bl.r,0,Math.PI*2);
+        ctx.strokeStyle='rgba(230,255,244,0.55)'; ctx.lineWidth=1.6; ctx.stroke();
+        circle(bl.x-bl.r*0.3,bl.y-bl.r*0.3,bl.r*0.4,'rgba(255,255,255,0.8)');
       }
+    });
+    /* homing smoke shots: mint comets with white cores */
+    G.homingShots.forEach(function(sh){
+      var ang=Math.atan2(sh.vy,sh.vx);
+      ctx.save(); ctx.translate(sh.x,sh.y); ctx.rotate(ang);
+      circle(0,0,sh.r+5,'rgba(90,255,190,0.28)');
+      ctx.beginPath(); ctx.ellipse(0,0,sh.r*1.35,sh.r*0.8,0,0,Math.PI*2);
+      ctx.fillStyle='rgba(160,255,215,0.85)'; ctx.fill();
+      ctx.strokeStyle='rgba(10,60,40,0.8)'; ctx.lineWidth=1.8; ctx.stroke();
+      circle(sh.r*0.35,0,sh.r*0.42,'#ffffff');
+      ctx.restore();
     });
     /* enemy bullets: brass 銃弾 / flickering 火の玉 */
     G.ebullets.forEach(function(bl){
       if(bl.kind==='fire'){
         var fr=bl.r+Math.sin(bl.t*22)*1.7;
-        circle(bl.x,bl.y,fr+6,'rgba(255,110,30,0.32)');
-        circle(bl.x,bl.y,fr+2,'rgba(255,140,30,0.75)');
+        circle(bl.x,bl.y,fr+8,'rgba(255,90,20,0.34)');
+        circle(bl.x,bl.y,fr+3,'rgba(255,130,25,0.8)');
         circle(bl.x,bl.y,fr,'#ff7a1e');
+        ctx.beginPath(); ctx.arc(bl.x,bl.y,fr+1,0,Math.PI*2);
+        ctx.strokeStyle='rgba(70,8,0,0.9)'; ctx.lineWidth=2.2; ctx.stroke();
         circle(bl.x-fr*0.22,bl.y-fr*0.22,fr*0.55,'#ffb84d');
-        circle(bl.x-fr*0.3,bl.y-fr*0.3,fr*0.3,'#fff3b0');
+        circle(bl.x-fr*0.3,bl.y-fr*0.3,fr*0.32,'#ffffff');
       } else {
         var ang=Math.atan2(bl.vy,bl.vx);
         ctx.save(); ctx.translate(bl.x,bl.y); ctx.rotate(ang);
-        circle(0,0,bl.r+4.5,'rgba(255,210,90,0.28)');
-        /* casing */
-        ctx.beginPath(); ctx.roundRect(-bl.r*1.5,-bl.r*0.52,bl.r*1.5,bl.r*1.04,2);
-        ctx.fillStyle='#c98a2e'; ctx.fill();
+        circle(0,0,bl.r+7,'rgba(255,60,60,0.30)');
+        circle(0,0,bl.r+4,'rgba(255,210,90,0.42)');
+        /* casing with dark outline */
+        ctx.beginPath(); ctx.roundRect(-bl.r*1.55,-bl.r*0.58,bl.r*1.55,bl.r*1.16,2);
+        ctx.fillStyle='#e09a2e'; ctx.fill();
+        ctx.strokeStyle='rgba(40,16,0,0.95)'; ctx.lineWidth=2; ctx.stroke();
         /* tip */
         ctx.beginPath();
-        ctx.moveTo(0,-bl.r*0.52); ctx.quadraticCurveTo(bl.r*1.35,-bl.r*0.3,bl.r*1.85,0);
-        ctx.quadraticCurveTo(bl.r*1.35,bl.r*0.3,0,bl.r*0.52); ctx.closePath();
-        ctx.fillStyle='#ffe9a8'; ctx.fill();
-        ctx.strokeStyle='rgba(90,50,0,0.65)'; ctx.lineWidth=1.2; ctx.stroke();
+        ctx.moveTo(0,-bl.r*0.58); ctx.quadraticCurveTo(bl.r*1.4,-bl.r*0.32,bl.r*1.95,0);
+        ctx.quadraticCurveTo(bl.r*1.4,bl.r*0.32,0,bl.r*0.58); ctx.closePath();
+        ctx.fillStyle='#fff3c4'; ctx.fill();
+        ctx.strokeStyle='rgba(40,16,0,0.95)'; ctx.lineWidth=2; ctx.stroke();
+        circle(bl.r*0.7,0,bl.r*0.26,'#ffffff');
         ctx.restore();
       }
     });
     if (state!=='over') drawPlayer();
+    /* orbiting smoke orbs */
+    if (G.specials.orbit.lv>0 && state!=='over'){
+      var od=specDef('orbit'), ocnt=od.count(G.specials.orbit.lv), oRad=od.radius(G.specials.orbit.lv);
+      var orbR2=12+G.specials.orbit.lv*1.6;
+      for (var oi=0;oi<ocnt;oi++){
+        var oa2=G.specials.orbit.angle+oi*(Math.PI*2/ocnt);
+        var ox2=G.player.x+Math.cos(oa2)*oRad, oy2=G.player.y+Math.sin(oa2)*oRad*0.92;
+        circle(ox2,oy2,orbR2+6,'rgba(110,255,200,0.22)');
+        circle(ox2,oy2,orbR2,'rgba(190,255,228,0.62)');
+        ctx.beginPath(); ctx.arc(ox2,oy2,orbR2,0,Math.PI*2);
+        ctx.strokeStyle='rgba(230,255,244,0.8)'; ctx.lineWidth=2; ctx.stroke();
+        ctx.font=Math.round(orbR2*1.15)+'px serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+        ctx.fillText('🌿',ox2,oy2+1);
+      }
+    }
+    /* shockwave rings */
+    G.shockFx.forEach(function(f){
+      ctx.globalAlpha=clamp(f.t/0.4,0,1);
+      ctx.beginPath(); ctx.arc(f.x,f.y,f.r,0,Math.PI*2);
+      ctx.strokeStyle='#7dffc8'; ctx.lineWidth=7; ctx.stroke();
+      ctx.beginPath(); ctx.arc(f.x,f.y,f.r*0.86,0,Math.PI*2);
+      ctx.strokeStyle='rgba(255,255,255,0.9)'; ctx.lineWidth=3; ctx.stroke();
+      ctx.globalAlpha=1;
+    });
+    /* lightning bolts */
+    G.boltsFx.forEach(function(f){
+      ctx.globalAlpha=clamp(f.t/0.24,0,1);
+      ctx.beginPath();
+      var bx=f.x, by=-10;
+      ctx.moveTo(bx,by);
+      var segs=7;
+      for (var si3=1;si3<=segs;si3++){
+        var yy=-10+(f.y+10)*si3/segs;
+        var xx=f.x+Math.sin(f.seed+si3*2.7)*16*(1-si3/segs);
+        ctx.lineTo(xx,yy);
+      }
+      ctx.strokeStyle='#ffe66d'; ctx.lineWidth=5; ctx.stroke();
+      ctx.strokeStyle='#ffffff'; ctx.lineWidth=2; ctx.stroke();
+      ctx.globalAlpha=1;
+    });
+    /* falling pizzas + target markers */
+    G.pizzaFx.forEach(function(f){
+      if (f.t<0) return;
+      var k=clamp(f.t/f.dur,0,1);
+      ctx.beginPath(); ctx.ellipse(f.x,f.y,72,27,0,0,Math.PI*2);
+      ctx.strokeStyle='rgba(255,190,80,'+(0.4+k*0.55)+')'; ctx.lineWidth=2.6; ctx.stroke();
+      var py=f.y-230*(1-k)*(1-k);
+      ctx.save(); ctx.translate(f.x,py); ctx.rotate(k*5.2);
+      ctx.font=(30+k*22)+'px serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+      ctx.fillText('🍕',0,0);
+      ctx.restore();
+    });
     /* sparkly particles: stars, hearts, rainbow dots, rings */
     G.parts.forEach(function(pt){
       ctx.globalAlpha = clamp(pt.life/pt.maxLife,0,1);
