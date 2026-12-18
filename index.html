@@ -9,8 +9,14 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
-  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html, body { margin:0; padding:0; height:100%; overflow:hidden; }
+  * {
+    box-sizing: border-box; -webkit-tap-highlight-color: transparent;
+    /* Safari: no text selection / long-press callout anywhere in the game */
+    -webkit-user-select: none; user-select: none;
+    -webkit-touch-callout: none; -webkit-user-drag: none;
+  }
+  html, body { margin:0; padding:0; height:100%; overflow:hidden; overscroll-behavior:none; }
+  button { touch-action: manipulation; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
   body {
     font-family:"M PLUS Rounded 1c","Hiragino Maru Gothic ProN",system-ui,sans-serif;
     background:#160a2e; color:#fff;
@@ -21,6 +27,7 @@
     height:100dvh; max-height:100dvh; overflow:hidden;
     background:linear-gradient(180deg,#2b0f54,#12062b 60%,#1d0a3d);
     box-shadow:0 0 60px rgba(255,0,200,.25);
+    touch-action:none; /* no scroll / double-tap zoom while playing */
   }
   @media (min-width:560px){ #wrap{ height:min(100dvh, 920px); margin-top:calc((100dvh - min(100dvh,920px))/2); border-radius:18px; } }
   canvas#game { position:absolute; inset:0; width:100%; height:100%; display:block; touch-action:none; }
@@ -30,33 +37,27 @@
   #hudRow { display:flex; align-items:flex-start; gap:8px; }
   #bars { flex:1; min-width:0; }
   .barWrap { display:flex; align-items:center; gap:6px; margin-bottom:4px; }
-  .barLabel { font-size:12px; font-weight:800; text-shadow:0 1px 3px #000; white-space:nowrap; }
+  .barLabel { font-size:13px; font-weight:800; text-shadow:0 1px 3px #000; white-space:nowrap; }
   .bar { flex:1; height:16px; border-radius:9px; background:rgba(0,0,0,.55); border:2px solid rgba(255,255,255,.75); overflow:hidden; position:relative; }
   .bar > div { height:100%; width:100%; border-radius:6px; transition:width .15s ease; }
+  #hpBar { height:31px; border-width:3px; border-radius:16px; box-shadow:0 2px 10px rgba(0,0,0,.55); }
   #hpFill { background:linear-gradient(90deg,#ff4d6d,#ffb84d,#7dff6a); background-size:220px 100%; }
-  #xpBar { height:11px; }
+  #xpBar { height:15px; }
   #xpFill { background:linear-gradient(90deg,#37e6ff,#b06bff,#ff6bd5); width:0%; }
-  #hpText { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:800; text-shadow:0 1px 2px #000; }
-  #scoreBox { text-align:right; font-weight:800; text-shadow:0 2px 4px #000; line-height:1.15; }
+  #hpText { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:16px; font-weight:800; text-shadow:0 1px 3px #000; }
+  #scoreBox { text-align:right; font-weight:800; text-shadow:0 2px 4px #000; line-height:1.2; }
   #stageText { font-size:15px; color:#ffe66d; }
-  #scoreText { font-size:17px; }
-  #hiText { font-size:11px; opacity:.85; }
+  #scoreText { font-size:19px; }
   .hudBtn {
     pointer-events:auto; width:44px; height:44px; border-radius:14px; border:2px solid rgba(255,255,255,.7);
     background:rgba(30,10,60,.65); color:#fff; font-size:19px; cursor:pointer; flex:none;
     display:flex; align-items:center; justify-content:center;
   }
   .hudBtn:active { transform:scale(.93); }
-  #stageProgWrap { height:7px; border-radius:4px; background:rgba(0,0,0,.5); border:1px solid rgba(255,255,255,.45); overflow:hidden; margin-top:2px; }
-  #stageProg { height:100%; width:0%; background:linear-gradient(90deg,#ffe66d,#ff8a3d); transition:width .2s; }
-  #bossBarWrap { display:none; margin-top:5px; }
-  #bossName { font-size:12px; font-weight:800; color:#ffb3c8; text-shadow:0 1px 3px #000; text-align:center; }
-  #bossBar { height:13px; border-radius:7px; background:rgba(0,0,0,.6); border:2px solid #ff8fab; overflow:hidden; }
+  #bossBarWrap { display:none; margin-top:6px; }
+  #bossName { font-size:13px; font-weight:800; color:#ffb3c8; text-shadow:0 1px 3px #000; text-align:center; }
+  #bossBar { height:16px; border-radius:8px; background:rgba(0,0,0,.6); border:2px solid #ff8fab; overflow:hidden; }
   #bossFill { height:100%; width:100%; background:linear-gradient(90deg,#ff2e63,#ff8a3d); transition:width .12s; }
-  #chips { display:flex; gap:5px; margin-top:5px; flex-wrap:wrap; }
-  .chip { font-size:12px; font-weight:800; background:rgba(20,5,45,.72); border:1.5px solid rgba(255,255,255,.55); border-radius:999px; padding:2px 9px 5px; text-shadow:0 1px 2px #000; position:relative; overflow:hidden; }
-  .chip .cdbar { position:absolute; left:0; bottom:0; height:3.5px; background:linear-gradient(90deg,#7dff6a,#ffe66d); border-radius:2px; }
-  .chip.spec { border-color:#7dff6a; background:rgba(8,45,28,.78); }
 
   #banner {
     position:absolute; left:0; right:0; top:32%; text-align:center; z-index:6; pointer-events:none;
@@ -96,7 +97,7 @@
     background:rgba(18,4,42,.78); backdrop-filter:blur(3px);
   }
   .overlay.open { display:flex; }
-  .sheet { overflow-y:auto; flex:1; padding:22px 18px 14px; -webkit-overflow-scrolling:touch; }
+  .sheet { overflow-y:auto; flex:1; padding:22px 18px 14px; -webkit-overflow-scrolling:touch; touch-action:pan-y; }
   .footBtn { padding:10px 18px calc(env(safe-area-inset-bottom,0px) + 14px); background:linear-gradient(180deg,transparent,rgba(18,4,42,.92) 35%); }
   .bigBtn {
     display:block; width:100%; min-height:60px; border:none; border-radius:999px; cursor:pointer;
@@ -139,7 +140,7 @@
   #lvHead { text-align:center; padding:18px 16px 4px; }
   #lvHead .lvBig { font-size:38px; font-weight:800; color:#ffe66d; text-shadow:0 3px 0 #b3541e,0 6px 20px rgba(0,0,0,.6); }
   #lvHead p { margin:4px 0 0; font-weight:800; font-size:15px; }
-  #lvChoices { padding:14px 16px calc(env(safe-area-inset-bottom,0px) + 20px); display:flex; flex-direction:column; gap:11px; overflow-y:auto; }
+  #lvChoices { padding:14px 16px calc(env(safe-area-inset-bottom,0px) + 20px); display:flex; flex-direction:column; gap:11px; overflow-y:auto; touch-action:pan-y; }
   .lvCard {
     display:flex; align-items:center; gap:13px; text-align:left; width:100%; min-height:76px;
     border-radius:18px; border:2.5px solid rgba(255,255,255,.65); cursor:pointer; font-family:inherit; color:#fff;
@@ -157,6 +158,15 @@
   .panelTitle { text-align:center; font-size:32px; font-weight:800; margin:10px 0 4px; text-shadow:0 3px 0 #7b2ff7; }
   .statList { background:rgba(255,255,255,.09); border:1.5px solid rgba(255,255,255,.3); border-radius:16px; padding:12px 16px; margin-top:14px; font-size:14.5px; line-height:1.9; font-weight:700; }
   .statList span { float:right; color:#ffe66d; font-weight:800; }
+  .statList .statHead { color:#ff9de2; font-weight:800; margin-top:10px; letter-spacing:.06em; }
+  .statList .statHead:first-child { margin-top:0; }
+  .resetBtn {
+    display:block; width:100%; min-height:46px; margin-top:10px; border-radius:999px; cursor:pointer;
+    font-family:inherit; font-size:14px; font-weight:800; color:#ffb3c8;
+    background:rgba(255,46,99,.12); border:2px solid rgba(255,143,171,.65);
+  }
+  .resetBtn.armed { background:rgba(255,46,99,.45); color:#fff; border-color:#ff8fab; }
+  .resetBtn:disabled { opacity:.45; cursor:default; }
   .resultBig { text-align:center; font-size:19px; font-weight:800; line-height:1.8; margin-top:8px; }
   .resultBig .num { font-size:34px; color:#ffe66d; }
   .newRecord { color:#7dff6a; font-size:16px; }
@@ -184,20 +194,17 @@
       <div id="bars">
         <div class="barWrap">
           <div class="barLabel">❤️ HP</div>
-          <div class="bar"><div id="hpFill"></div><div id="hpText"></div></div>
+          <div class="bar" id="hpBar"><div id="hpFill"></div><div id="hpText"></div></div>
         </div>
         <div class="barWrap">
           <div class="barLabel" id="lvLabel">⭐ Lv1</div>
           <div class="bar" id="xpBar"><div id="xpFill"></div></div>
         </div>
-        <div id="stageProgWrap"><div id="stageProg"></div></div>
         <div id="bossBarWrap"><div id="bossName"></div><div id="bossBar"><div id="bossFill"></div></div></div>
-        <div id="chips"></div>
       </div>
       <div id="scoreBox">
         <div id="stageText">STAGE 1</div>
         <div id="scoreText">0</div>
-        <div id="hiText"></div>
       </div>
       <button class="hudBtn" id="soundBtn" aria-label="音のオンオフ">🔊</button>
       <button class="hudBtn" id="pauseBtn" aria-label="ポーズ">⏸️</button>
@@ -226,16 +233,16 @@
       </div>
 
       <div class="lvNote">⭐ <b>レベルアップ</b><br>
-      HP上限・攻撃力・防御力・スピード・速射・磁石・クリティカル・自動回復・煙の大きさ、そして<b>自動発動の特殊能力</b>から選んで強化。特殊能力は取るたび間隔が短く・威力が上がるよ。ライフはHPゲージ制で、被弾してもすぐ終わらない。</div>
+      レベルが上がると<b>HP・攻撃力・スピードが少し自動でアップ</b>。さらに<b>特殊能力／HP増加／攻撃力増加／スピード増加</b>からランダムな3択で1つ選んで強化できるよ。ライフはHPゲージ制で、被弾してもすぐ終わらない。</div>
 
       <div class="secTitle">💫 特殊能力（レベルアップで習得・自動発動）💫</div>
       <div class="itemGrid">
-        <div class="itemCard"><span class="ic">💫</span><b>全方向衝撃波</b><br>数秒に1回、周囲の敵と敵弾を吹き飛ばす</div>
-        <div class="itemCard"><span class="ic">🎯</span><b>ホーミング煙弾</b><br>敵を追いかける煙弾を自動で複数発射</div>
-        <div class="itemCard"><span class="ic">🔮</span><b>回転する煙の玉</b><br>周りを回って敵と敵弾から守ってくれる</div>
+        <div class="itemCard"><span class="ic">💫</span><b>衝撃波</b><br>数秒に1回、全方向に衝撃波。周囲の敵と敵弾を吹き飛ばす</div>
+        <div class="itemCard"><span class="ic">🎯</span><b>ホーミング弾</b><br>敵を追いかける煙弾を自動で複数発射</div>
         <div class="itemCard"><span class="ic">⚡</span><b>落雷</b><br>強い敵に雷が落ちて周りも巻き込む</div>
-        <div class="itemCard"><span class="ic">🍕</span><b>ピザ雨</b><br>敵の頭上にピザが降って大爆発</div>
-        <div class="itemCard"><span class="ic">⭐</span><b>育て方</b><br>同じ能力を重ねると発数・威力UP、間隔DOWN（最大Lv5）</div>
+        <div class="itemCard"><span class="ic">🍕</span><b>ピザ爆弾</b><br>敵の頭上にピザが降って大爆発</div>
+        <div class="itemCard"><span class="ic">🧲</span><b>磁石</b><br>アイテムと経験値の飴を遠くから吸い寄せる</div>
+        <div class="itemCard"><span class="ic">⭐</span><b>育て方</b><br>同じ能力を重ねるとLv1→5で発数・威力・範囲UP、間隔DOWN</div>
       </div>
 
       <div class="secTitle">✨ HIPPIE ITEMS ✨</div>
@@ -249,11 +256,12 @@
         <div class="itemCard"><span class="ic">🍕</span><b>ピザ</b><br>Munchies! 敵弾全消去＋ザコ一掃</div>
         <div class="itemCard"><span class="ic">🧸</span><b>デッドベア</b><br>子機が一緒に攻撃（最大2体）</div>
         <div class="itemCard"><span class="ic">💀</span><b>デッドスカル</b><br>レア！HPが大きく回復</div>
-        <div class="itemCard"><span class="ic">🍬</span><b>経験値の飴</b><br>ピンク1・青5・金10。吸い寄せてレベルアップ</div>
+        <div class="itemCard"><span class="ic">🍬</span><b>経験値の飴</b><br>ピンク1・青5・金10。近くで吸い寄せ、磁石で遠くからも</div>
         <div class="itemCard"><span class="ic">💥</span><b>コンボ</b><br>連続撃破でスコアUP、コンボがたまると連鎖爆発！</div>
       </div>
       <div class="secTitle">🏆 ハイスコア ランキング TOP10 🏆</div>
       <div class="rankList" id="titleRanking"></div>
+      <button class="resetBtn" id="titleResetBtn">🗑️ ハイスコアをリセット</button>
       <p class="howto" style="margin-top:16px">💻 PCは矢印キー・WASD・マウスでもOK ／ P・Escでポーズ</p>
     </div>
     <div class="footBtn">
@@ -275,6 +283,9 @@
     <div class="sheet">
       <div class="panelTitle">⏸️ ポーズ中</div>
       <div class="statList" id="pauseStats"></div>
+      <div class="secTitle">🏆 ハイスコア ランキング TOP10 🏆</div>
+      <div class="rankList" id="pauseRanking"></div>
+      <button class="resetBtn" id="pauseResetBtn">🗑️ ハイスコアをリセット</button>
     </div>
     <div class="footBtn">
       <button class="bigBtn" id="resumeBtn">▶ つづける</button>
@@ -292,6 +303,7 @@
       <div class="rankIn" id="rankInLine"></div>
       <div class="secTitle">🏆 ハイスコア ランキング TOP10 🏆</div>
       <div class="rankList" id="overRanking"></div>
+      <button class="resetBtn" id="overResetBtn">🗑️ ハイスコアをリセット</button>
       <div class="statList" id="overStats"></div>
     </div>
     <div class="footBtn">
@@ -364,22 +376,133 @@ function rankingHTML(highlightId){
 function renderTitleRanking(){
   var el = document.getElementById('titleRanking');
   if (el) el.innerHTML = rankingHTML(null);
+  updateResetButtons();
+}
+/* high-score reset: in-page two-tap confirmation (first tap asks, second erases) */
+var resetArmedBtn = null, resetArmTimer = null;
+function disarmReset(){
+  if (resetArmedBtn) resetArmedBtn.classList.remove('armed');
+  resetArmedBtn = null;
+  clearTimeout(resetArmTimer);
+  updateResetButtons();
+}
+function updateResetButtons(){
+  var has = ranking.length > 0 || best.score > 0;
+  ['titleResetBtn','pauseResetBtn','overResetBtn'].forEach(function(id){
+    var b = document.getElementById(id);
+    if (!b || b === resetArmedBtn) return;
+    b.disabled = !has;
+    b.textContent = has ? '🗑️ ハイスコアをリセット' : 'ハイスコアはまだないよ';
+  });
+}
+function onResetTap(btn){
+  if (resetArmedBtn !== btn) {
+    disarmReset();
+    resetArmedBtn = btn;
+    btn.classList.add('armed');
+    btn.textContent = '⚠️ 本当に消す？ もう一度押すと全部消えるよ';
+    resetArmTimer = setTimeout(disarmReset, 4000);
+    return;
+  }
+  clearTimeout(resetArmTimer);
+  resetArmedBtn = null;
+  btn.classList.remove('armed');
+  ranking = [];
+  best = { score:0, stage:0, level:0 };
+  saveRanking();
+  storeSet('bong2_best_score', '0');
+  storeSet('bong2_best_stage', '0');
+  storeSet('bong2_best_level', '0');
+  renderTitleRanking();
+  var pr = document.getElementById('pauseRanking'); if (pr) pr.innerHTML = rankingHTML(null);
+  var orr = document.getElementById('overRanking'); if (orr) orr.innerHTML = rankingHTML(null);
+  var ri = document.getElementById('rankInLine'); if (ri) ri.textContent = '';
+  updateBestLine();
+  updateResetButtons();
+  toast('🗑️ ハイスコアを消したよ');
 }
 
 /* ---------------- audio ---------------- */
 var AC = null, masterGain = null, musicGain = null, sfxGain = null;
 var soundOn = true, musicTimer = null, beat = 0, nextNoteTime = 0;
+var lastResumeTry = -10000, lastSchedTick = 0, lastWatchdog = 0, audioRecoverTries = 0;
+function syncSoundUI(){
+  document.getElementById('soundBtn').textContent = soundOn ? '🔊' : '🔇';
+  document.getElementById('pauseSoundBtn').textContent = soundOn ? '🔊 音：オン' : '🔇 音：オフ';
+}
 function initAudio(){
-  if (AC) { if (AC.state !== 'running') AC.resume(); return; }
+  if (AC) return;
   try {
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch(e){}
     AC = new (window.AudioContext || window.webkitAudioContext)();
     masterGain = AC.createGain(); masterGain.gain.value = soundOn ? 1 : 0;
     masterGain.connect(AC.destination);
     musicGain = AC.createGain(); musicGain.gain.value = 0.34; musicGain.connect(masterGain);
     sfxGain = AC.createGain(); sfxGain.gain.value = 0.9; sfxGain.connect(masterGain);
     nextNoteTime = AC.currentTime + 0.06; beat = 0;
+    if (musicTimer) clearInterval(musicTimer);
     musicTimer = setInterval(scheduleMusic, 90);
+    lastSchedTick = performance.now();
   } catch(e){ AC = null; }
+}
+/* Resume the context (iOS 'interrupted' / 'suspended') — throttled so
+   repeated taps do not spam resume() calls. */
+function ensureAudio(force){
+  initAudio();
+  if (!AC) return;
+  if (AC.state !== 'running') {
+    var now = performance.now();
+    if (force || now - lastResumeTry > 400) {
+      lastResumeTry = now;
+      try {
+        var pr = AC.resume();
+        if (pr && pr.catch) pr.catch(function(){});
+      } catch(e){}
+    }
+  }
+}
+/* Restart the BGM scheduler from "now" so no stale beat time survives a
+   pause / backgrounding / sound toggle (a stale nextNoteTime would make the
+   scheduler burst-schedule every missed note at once and kill the audio). */
+function restartMusicScheduler(){
+  if (!AC) return;
+  if (musicTimer) clearInterval(musicTimer);
+  nextNoteTime = AC.currentTime + 0.06;
+  lastSchedTick = performance.now();
+  musicTimer = setInterval(scheduleMusic, 90);
+}
+function setMusicLevel(v){
+  if (AC && musicGain) {
+    try { musicGain.gain.setTargetAtTime(v, AC.currentTime, 0.03); }
+    catch(e){ musicGain.gain.value = v; }
+  }
+}
+/* Last resort when resume() stays stuck in 'interrupted': rebuild the whole
+   context and reconnect the gains. */
+function rebuildAudio(){
+  var old = AC;
+  AC = null; masterGain = musicGain = sfxGain = null;
+  if (musicTimer) { clearInterval(musicTimer); musicTimer = null; }
+  if (old && old.close) { try { old.close(); } catch(e){} }
+  initAudio();
+  ensureAudio();
+  restartMusicScheduler();
+  syncSoundUI();
+}
+/* Watchdog: while playing with sound on, if the context is not running or
+   the scheduler tick has stalled, recover (resume + scheduler restart,
+   then a full rebuild if that keeps failing). */
+function audioWatchdog(){
+  if (!soundOn || !AC) return;
+  if (state !== 'playing' && state !== 'levelup') return;
+  var now = performance.now();
+  if (now - lastWatchdog < 700) return;
+  lastWatchdog = now;
+  var stalled = now - lastSchedTick > 700;
+  if (AC.state === 'running' && !stalled) { audioRecoverTries = 0; return; }
+  audioRecoverTries++;
+  if (audioRecoverTries >= 3) { audioRecoverTries = 0; rebuildAudio(); }
+  else { ensureAudio(true); restartMusicScheduler(); }
 }
 /* ---- chiptune engine: square-wave arp lead + pulse bass + noise drums ---- */
 function mf(m){ return 440 * Math.pow(2, (m-69)/12); }
@@ -426,13 +549,18 @@ function musicNoise(t, dur, vol, freq, type){
   src.connect(f); f.connect(g); g.connect(musicGain); src.start(t);
 }
 function scheduleMusic(){
+  lastSchedTick = performance.now();
   if (!AC || !soundOn) return;
+  if (AC.state !== 'running') { ensureAudio(); return; }
   if (state !== 'playing' && state !== 'levelup') { nextNoteTime = Math.max(nextNoteTime, AC.currentTime + 0.06); return; }
+  /* skip missed beats instead of burst-scheduling them all at once */
+  if (nextNoteTime < AC.currentTime - 0.25) nextNoteTime = AC.currentTime + 0.06;
   var stage = G ? G.stage : 1;
   var boss = !!(G && G.boss);
   var bpm = 132 + Math.min(38, (stage-1)*1.6) + (boss ? 12 : 0); /* tempo creeps up stage by stage */
   var spb = 60 / bpm / 4;                          /* 16th notes: piko-piko! */
-  while (nextNoteTime < AC.currentTime + 0.22) {
+  var schedGuard = 0;
+  while (nextNoteTime < AC.currentTime + 0.22 && schedGuard++ < 64) {
     var step = beat % 16, bar = Math.floor(beat/16) % 4, t = nextNoteTime;
     var root = (boss ? CHORDS_B : CHORDS_N)[bar];
     var minor = (boss ? BAR_MINOR_B : BAR_MINOR_N)[bar];
@@ -457,7 +585,7 @@ function scheduleMusic(){
 }
 var lastShootSfx = 0;
 function sfx(name){
-  if (!AC || !soundOn) return;
+  if (!AC || !soundOn || AC.state !== 'running') return; /* drop, never queue stale sounds */
   var t = AC.currentTime;
   if (name==='shoot'){ if (t-lastShootSfx < 0.08) return; lastShootSfx=t; tone(980+Math.random()*240, t, 0.06, 'square', 0.028, sfxGain, 420); }
   else if (name==='hit'){ if (t-lastShootSfx < 0.03) return; noiseHit(t, 0.04, 0.05, 1400); }
@@ -490,15 +618,28 @@ function speakMunchies(){
 function setSound(on){
   soundOn = on;
   if (masterGain) masterGain.gain.value = on ? 1 : 0;
-  document.getElementById('soundBtn').textContent = on ? '🔊' : '🔇';
-  document.getElementById('pauseSoundBtn').textContent = on ? '🔊 音：オン' : '🔇 音：オフ';
-  if (on) initAudio();
+  syncSoundUI();
+  if (on) {
+    ensureAudio(true);
+    if (state === 'playing' || state === 'levelup') setMusicLevel(0.34);
+    restartMusicScheduler();
+  }
+}
+function onReturnToPage(){
+  if (!soundOn) { syncSoundUI(); return; }
+  ensureAudio();
+  if (state === 'playing' || state === 'levelup') {
+    setMusicLevel(0.34);
+    restartMusicScheduler();
+  }
+  syncSoundUI();
 }
 document.addEventListener('visibilitychange', function(){
   if (document.hidden) { if (state==='playing') pauseGame(); }
-  else if (AC && AC.state !== 'running') AC.resume();
+  else onReturnToPage();
 });
-window.addEventListener('pageshow', function(){ if (AC && AC.state!=='running') AC.resume(); });
+window.addEventListener('pageshow', onReturnToPage);
+window.addEventListener('focus', onReturnToPage);
 
 /* ---------------- game state ---------------- */
 var state = 'title'; /* title | playing | levelup | paused | over */
@@ -510,11 +651,11 @@ function newGame(){
     time:0, score:0, stage:1, kills:0, quota:quotaFor(1), phase:'wave', clearTimer:0,
     level:1, xp:0, xpNext:xpNeed(1), pendingLevels:0,
     player:{ x:W/2, y:H-130, tx:W/2, ty:H-130, r:17, hp:100, maxHp:100, invuln:0, fireCd:0, tilt:0 },
-    stats:{ atk:1, def:0, speed:1, rapid:1, magnet:96, crit:0.03, regen:0, smoke:1 },
+    stats:{ atk:1, speed:1, crit:0.05 },
     items:{ way:1, joint:0, cookie:0, bears:0, mushroom:0, rainbow:0, barrier:0 },
     bullets:[], ebullets:[], enemies:[], orbs:[], drops:[], parts:[], texts:[],
     bombs:[], booms:[], queue:[], combo:0, comboT:0, maxCombo:0, hitstop:0, rushT:26,
-    specials:{ shock:{lv:0,t:0}, homing:{lv:0,t:0}, orbit:{lv:0,t:0,angle:0}, bolt:{lv:0,t:0}, pizza:{lv:0,t:0} },
+    specials:{ shock:{lv:0,t:0}, homing:{lv:0,t:0}, bolt:{lv:0,t:0}, pizza:{lv:0,t:0}, magnet:{lv:0,t:0} },
     homingShots:[], boltsFx:[], pizzaFx:[], shockFx:[],
     boss:null, spawnT:0.5, shake:0, flash:0, flashColor:'255,255,255', hue:265, hintT:4.5, startedAt:Date.now()
   };
@@ -526,9 +667,9 @@ function quotaFor(s){ return Math.round(14 + s*5 + s*s*0.06); }
 function xpNeed(lv){ return Math.round(12 + (lv-1)*10 + Math.pow(lv-1,1.65)*2.4); }
 function hpMul(s){ return Math.pow(1.105, s-1) * (1 + (s-1)*0.03); }
 function dmgMul(s){ return 1 + (s-1)*0.065 + Math.pow(s-1,1.35)*0.010; }
-function spawnInterval(s){ return 0.42 + 0.78*Math.exp(-(s-1)*0.13); }
-function formationChance(s){ return Math.min(0.68, 0.06 + s*0.038); }
-function maxConcurrent(s){ return Math.min(72, Math.round(20 + s*2.2)); }
+function spawnInterval(s){ return 0.40 + 0.80*Math.exp(-(s-1)*0.13); }
+function formationChance(s){ return Math.min(0.72, 0.06 + s*0.040); }
+function maxConcurrent(s){ return Math.min(78, Math.round(20 + s*2.4)); }
 function clamp(v,a,b){ return v<a?a:(v>b?b:v); }
 function rand(a,b){ return a + Math.random()*(b-a); }
 function dist2(ax,ay,bx,by){ var dx=ax-bx, dy=ay-by; return dx*dx+dy*dy; }
@@ -568,52 +709,40 @@ function updateHUD(){
   $('xpFill').style.width = clamp(G.xp/G.xpNext*100,0,100) + '%';
   $('stageText').textContent = 'STAGE ' + G.stage;
   $('scoreText').textContent = G.score.toLocaleString();
-  $('hiText').textContent = 'HI ' + Math.max(best.score, G.score).toLocaleString();
-  $('stageProg').style.width = (G.phase==='wave' ? clamp(G.kills/G.quota*100,0,100) : 100) + '%';
   if (G.boss) {
     $('bossBarWrap').style.display = 'block';
     $('bossName').textContent = G.boss.name;
     $('bossFill').style.width = clamp(G.boss.hp/G.boss.maxHp*100,0,100) + '%';
   } else $('bossBarWrap').style.display = 'none';
-  var chips = [];
-  chips.push('🌿' + G.items.way + 'WAY');
-  if (G.items.joint) chips.push('🚬×' + G.items.joint);
-  if (G.items.bears) chips.push('🧸×' + G.items.bears);
-  if (G.items.mushroom>0) chips.push('🍄' + Math.ceil(G.items.mushroom) + 's');
-  if (G.items.rainbow>0) chips.push('🌈' + Math.ceil(G.items.rainbow) + 's');
-  if (G.items.barrier>0) chips.push('🕶️' + Math.ceil(G.items.barrier) + 's');
-  var html = chips.map(function(c){ return '<span class="chip">'+c+'</span>'; }).join('');
-  SPEC_DEFS.forEach(function(d){
-    var sp = G.specials[d.id];
-    if (!sp || sp.lv<=0) return;
-    var pct = d.interval ? clamp((1 - sp.t/d.interval(sp.lv))*100, 0, 100) : 100;
-    html += '<span class="chip spec">' + d.icon + 'Lv' + sp.lv +
-      '<span class="cdbar" style="width:' + pct.toFixed(0) + '%"></span></span>';
-  });
-  $('chips').innerHTML = html;
   var cb = $('combo');
   if (G.combo >= 5) {
     cb.classList.add('show');
     cb.querySelector('.n').textContent = G.combo;
-    $('comboBar').style.width = clamp(G.comboT/2.6*100,0,100) + '%';
+    $('comboBar').style.width = clamp(G.comboT/3.0*100,0,100) + '%';
   } else cb.classList.remove('show');
 }
 function statsHTML(){
   var s = G.stats, it = G.items;
   function row(k,v){ return '<div>'+k+'<span>'+v+'</span></div>'; }
-  return row('⭐ レベル', 'Lv' + G.level) +
-    row('❤️ HP', Math.ceil(G.player.hp) + ' / ' + G.player.maxHp) +
+  function head(t){ return '<div class="statHead">'+t+'</div>'; }
+  function left(sec){ return sec>0 ? '残り'+Math.ceil(sec)+'秒' : 'なし'; }
+  return head('📊 ステータス') +
+    row('🏁 ステージ', 'STAGE ' + G.stage) +
+    row('🏆 スコア', G.score.toLocaleString() + '点') +
+    row('⭐ レベル', 'Lv' + G.level + '（EXP ' + G.xp + ' / ' + G.xpNext + '）') +
+    row('❤️ HP', Math.ceil(Math.max(0,G.player.hp)) + ' / ' + G.player.maxHp) +
     row('💨 攻撃力', '×' + s.atk.toFixed(2)) +
-    row('🛡️ 防御力', s.def) +
     row('🏃 スピード', '×' + s.speed.toFixed(2)) +
-    row('🔥 速射', '×' + s.rapid.toFixed(2)) +
-    row('🧲 磁石範囲', Math.round(s.magnet)) +
-    row('💥 クリティカル', Math.round(s.crit*100) + '%') +
-    row('🌱 自動回復', s.regen ? s.regen.toFixed(1)+'/秒' : 'なし') +
-    row('☁️ 煙の大きさ', '×' + s.smoke.toFixed(2)) +
     row('💥 最大コンボ', G.maxCombo + ' COMBO') +
-    row('🌿 煙WAY', it.way + ' / 5') +
-    row('🧸 デッドベア', it.bears + ' / 2') +
+    head('✨ アイテムバフ') +
+    row('🌿 リーフ（煙WAY）', it.way + ' / 5 WAY') +
+    row('🚬 ジョイント（連射）', '×' + it.joint) +
+    row('🍪 クッキー（速度）', '×' + it.cookie) +
+    row('🧸 デッドベア（子機）', it.bears + ' / 2体') +
+    row('🍄 キノコ（貫通煙）', left(it.mushroom)) +
+    row('🌈 虹（レインボー煙）', left(it.rainbow)) +
+    row('🕶️ サングラス（バリア）', left(it.barrier)) +
+    head('💫 特殊能力') +
     SPEC_DEFS.map(function(d){
       var sp = G.specials[d.id];
       return row(d.icon + ' ' + d.name, sp.lv>0 ? 'Lv'+sp.lv+'　'+d.detail(sp.lv) : '未取得');
@@ -622,9 +751,12 @@ function statsHTML(){
 
 /* ---------------- flow ---------------- */
 function startGame(){
-  initAudio();
+  ensureAudio(true);
   G = newGame();
   state = 'playing';
+  setMusicLevel(0.34);
+  restartMusicScheduler();
+  syncSoundUI();
   showOverlay(null);
   $('hud').style.display = 'block';
   $('hint').classList.add('show');
@@ -632,6 +764,7 @@ function startGame(){
   updateHUD();
 }
 function toTitle(){
+  disarmReset();
   state = 'title'; G = null;
   $('hud').style.display = 'none';
   $('hint').classList.remove('show');
@@ -642,14 +775,22 @@ function toTitle(){
 function pauseGame(){
   if (state !== 'playing') return;
   state = 'paused';
+  setMusicLevel(0.0001); /* BGM stops while paused */
+  disarmReset();
   $('pauseStats').innerHTML = statsHTML();
+  $('pauseRanking').innerHTML = rankingHTML(null);
+  updateResetButtons();
   showOverlay('pauseOverlay');
 }
 function resumeGame(){
   if (state !== 'paused') return;
-  initAudio();
   state = 'playing';
   showOverlay(null);
+  /* always bring the sound back: resume context + restart BGM scheduler */
+  ensureAudio(true);
+  setMusicLevel(0.34);
+  restartMusicScheduler();
+  syncSoundUI();
 }
 function gameOver(){
   state = 'over';
@@ -672,6 +813,8 @@ function gameOver(){
   var rankedIn = rankIdx >= 0 && rankIdx < 10;
   $('rankInLine').textContent = rankedIn ? '🎉 ' + (rankIdx+1) + '位にランクイン！ 🎉' : '';
   $('overRanking').innerHTML = rankingHTML(rankedIn ? entry.id : null);
+  disarmReset();
+  updateResetButtons();
   $('resultBox').innerHTML =
     (isRecord ? '<div class="newRecord">🎉 ハイスコア更新！</div>' : '') +
     'SCORE<br><span class="num">' + G.score.toLocaleString() + '</span><br>' +
@@ -685,72 +828,60 @@ function gameOver(){
    Damage scales with attack stat and level so they keep up with enemy HP. */
 function specScale(){ return G.stats.atk * (1 + (G.level-1)*0.05); }
 var SPEC_DEFS = [
-  { id:'shock', icon:'💫', name:'全方向衝撃波',
-    interval:function(lv){ return 7.0 - 0.65*lv; },
-    radius:function(lv){ return 132 + 20*lv; },
-    dmg:function(lv){ return (24 + 17*lv) * specScale(); },
+  { id:'shock', icon:'💫', name:'衝撃波',
+    interval:function(lv){ return 6.4 - 0.55*lv; },
+    radius:function(lv){ return 140 + 22*lv; },
+    dmg:function(lv){ return (26 + 19*lv) * specScale(); },
     detail:function(lv){ return this.interval(lv).toFixed(1)+'秒ごと・範囲'+this.radius(lv); },
     desc:function(lv){ return lv===0
       ? '数秒に1回、全方向に衝撃波！ 周囲の敵にダメージ＋敵弾を消す'
       : '間隔 '+this.interval(lv).toFixed(1)+'→'+this.interval(lv+1).toFixed(1)+'秒、範囲と威力アップ'; } },
-  { id:'homing', icon:'🎯', name:'ホーミング煙弾',
-    interval:function(lv){ return 3.4 - 0.28*lv; },
+  { id:'homing', icon:'🎯', name:'ホーミング弾',
+    interval:function(lv){ return 3.2 - 0.26*lv; },
     count:function(lv){ return 2 + lv; },
-    dmg:function(lv){ return (14 + 7*lv) * specScale(); },
+    dmg:function(lv){ return (15 + 8*lv) * specScale(); },
     detail:function(lv){ return this.interval(lv).toFixed(1)+'秒ごと・'+this.count(lv)+'発'; },
     desc:function(lv){ return lv===0
       ? '敵を追いかける煙弾を自動で3発発射（強化で発数アップ）'
       : this.count(lv)+'発→'+this.count(lv+1)+'発、間隔短縮・威力アップ'; } },
-  { id:'orbit', icon:'🔮', name:'回転する煙の玉',
-    interval:null,
-    count:function(lv){ return 1 + lv; },
-    radius:function(lv){ return 56 + 7*lv; },
-    dmg:function(lv){ return (12 + 7*lv) * specScale(); },
-    detail:function(lv){ return '玉'+this.count(lv)+'個が周回'; },
-    desc:function(lv){ return lv===0
-      ? '煙の玉2個が周りを回り、触れた敵にダメージ＋敵弾を消す'
-      : '玉 '+this.count(lv)+'個→'+this.count(lv+1)+'個、威力アップ'; } },
   { id:'bolt', icon:'⚡', name:'落雷',
-    interval:function(lv){ return 4.6 - 0.4*lv; },
+    interval:function(lv){ return 4.4 - 0.38*lv; },
     count:function(lv){ return 1 + lv; },
-    dmg:function(lv){ return (34 + 18*lv) * specScale(); },
+    dmg:function(lv){ return (36 + 20*lv) * specScale(); },
     detail:function(lv){ return this.interval(lv).toFixed(1)+'秒ごと・'+this.count(lv)+'発'; },
     desc:function(lv){ return lv===0
       ? '数秒に1回、強い敵に雷が2発落ちて周りも巻き込む'
       : this.count(lv)+'発→'+this.count(lv+1)+'発、間隔短縮・威力アップ'; } },
-  { id:'pizza', icon:'🍕', name:'ピザ雨',
-    interval:function(lv){ return 8.6 - 0.7*lv; },
+  { id:'pizza', icon:'🍕', name:'ピザ爆弾',
+    interval:function(lv){ return 8.2 - 0.65*lv; },
     count:function(lv){ return 3 + lv; },
-    dmg:function(lv){ return (28 + 15*lv) * specScale(); },
+    dmg:function(lv){ return (30 + 17*lv) * specScale(); },
     detail:function(lv){ return this.interval(lv).toFixed(1)+'秒ごと・'+this.count(lv)+'枚'; },
     desc:function(lv){ return lv===0
-      ? '数秒に1回、敵の頭上にピザが4枚降って大爆発（敵弾も消える）'
-      : this.count(lv)+'枚→'+this.count(lv+1)+'枚、間隔短縮・威力アップ'; } }
+      ? '数秒に1回、敵の頭上にピザ爆弾が4枚降って大爆発（敵弾も消える）'
+      : this.count(lv)+'枚→'+this.count(lv+1)+'枚、間隔短縮・威力アップ'; } },
+  { id:'magnet', icon:'🧲', name:'磁石',
+    interval:null,
+    radius:function(lv){ return 72 + 46*lv; },
+    detail:function(lv){ return '吸着範囲'+this.radius(lv); },
+    desc:function(lv){ return lv===0
+      ? 'アイテムと経験値の飴を遠くから吸い寄せる'
+      : '吸着範囲 '+this.radius(lv)+'→'+this.radius(lv+1)+'、吸い寄せも強くなる'; } }
 ];
+function magnetLv(){ return G && G.specials.magnet ? G.specials.magnet.lv : 0; }
+function magnetRadius(){ return specDef('magnet').radius(magnetLv()); }
 function specDef(id){ for (var i=0;i<SPEC_DEFS.length;i++) if (SPEC_DEFS[i].id===id) return SPEC_DEFS[i]; return null; }
 
 /* ---------------- level up choices ---------------- */
+/* 3-choice categories: a special ability / HP up / attack up / speed up.
+   The HP choice gives clearly more than the automatic level-up gain (+8). */
 var UPGRADES = [
-  { id:'hp',    icon:'❤️', name:'HP上限アップ',   desc:'HP上限 +25、さらにHPを35回復', now:function(){return '上限 '+G.player.maxHp;},
-    apply:function(){ G.player.maxHp+=25; heal(35); } },
-  { id:'atk',   icon:'💨', name:'攻撃力アップ',   desc:'煙のダメージ +18%', now:function(){return '×'+G.stats.atk.toFixed(2);},
-    apply:function(){ G.stats.atk*=1.18; } },
-  { id:'def',   icon:'🛡️', name:'防御力アップ',   desc:'受けるダメージ -2（最低1）', now:function(){return '防御 '+G.stats.def;},
-    apply:function(){ G.stats.def+=2; } },
-  { id:'spd',   icon:'🏃', name:'スピードアップ', desc:'移動速度 +10%、操作がキビキビに', now:function(){return '×'+G.stats.speed.toFixed(2);},
-    apply:function(){ G.stats.speed*=1.10; } },
-  { id:'rapid', icon:'🔥', name:'速射アップ',     desc:'煙を吐く間隔が短くなる +12%', now:function(){return '×'+G.stats.rapid.toFixed(2);},
-    apply:function(){ G.stats.rapid*=1.12; } },
-  { id:'magnet',icon:'🧲', name:'磁石範囲アップ', desc:'経験値の飴を遠くから吸い寄せる', now:function(){return '範囲 '+Math.round(G.stats.magnet);},
-    apply:function(){ G.stats.magnet+=55; } },
-  { id:'crit',  icon:'💥', name:'クリティカル',   desc:'たまに大ダメージ（3倍）+6%', now:function(){return Math.round(G.stats.crit*100)+'%';},
-    apply:function(){ G.stats.crit=Math.min(0.6,G.stats.crit+0.06); }, ok:function(){return G.stats.crit<0.6;} },
-  { id:'regen', icon:'🌱', name:'自動回復',       desc:'HPがじわじわ回復 +0.5/秒', now:function(){return G.stats.regen?G.stats.regen.toFixed(1)+'/秒':'なし';},
-    apply:function(){ G.stats.regen+=0.5; } },
-  { id:'smoke', icon:'☁️', name:'煙がデカくなる', desc:'煙弾の大きさ +16%（当たりやすい）', now:function(){return '×'+G.stats.smoke.toFixed(2);},
-    apply:function(){ G.stats.smoke*=1.16; } },
-  { id:'heal',  icon:'🍕', name:'モグモグ回復',   desc:'HPを上限の45%回復する', now:function(){return 'HP '+Math.ceil(G.player.hp);},
-    apply:function(){ heal(G.player.maxHp*0.45); }, ok:function(){return G.player.hp < G.player.maxHp*0.85;} }
+  { id:'hp',    icon:'❤️', name:'HP増加',       desc:'HP上限 +30、さらにHPを40回復（自動アップ分より多め）', now:function(){return '上限 '+G.player.maxHp;},
+    apply:function(){ G.player.maxHp+=30; heal(40); } },
+  { id:'atk',   icon:'💨', name:'攻撃力増加',   desc:'煙と特殊能力のダメージ +15%', now:function(){return '×'+G.stats.atk.toFixed(2);},
+    apply:function(){ G.stats.atk*=1.15; } },
+  { id:'spd',   icon:'🏃', name:'スピード増加', desc:'移動速度 +8%、操作がキビキビに', now:function(){return '×'+G.stats.speed.toFixed(2);},
+    apply:function(){ G.stats.speed*=1.08; } }
 ];
 SPEC_DEFS.forEach(function(d){
   UPGRADES.push({
@@ -773,22 +904,26 @@ function openLevelUp(){
   state = 'levelup';
   sfx('levelup');
   explode(G.player.x, G.player.y, 26, 55, true);
-  $('lvSub').textContent = 'Lv' + G.level + ' になった！ 強化を1つ選んでね' +
+  $('lvSub').textContent = 'Lv' + G.level + ' になった！ HP・攻撃・スピードが少し自動アップ！ さらに1つ選んでね' +
     (G.pendingLevels>1 ? '（あと'+G.pendingLevels+'回）' : '');
-  var pool = UPGRADES.filter(function(u){ return !u.ok || u.ok(); });
+  /* random 3 of the 4 categories: special ability / HP / attack / speed.
+     The special slot itself is a random one of the 5 abilities. */
+  var statPool = UPGRADES.filter(function(u){ return !u.special; });
+  var specPool = UPGRADES.filter(function(u){ return u.special && (!u.ok || u.ok()); });
+  var cats = statPool.slice();
+  if (specPool.length) cats.push('special');
   var picks = [];
-  /* one slot is always a special ability while any can still be learned/raised */
-  var specPool = pool.filter(function(u){ return u.special; });
-  if (specPool.length) {
-    var sp = specPool[Math.floor(Math.random()*specPool.length)];
-    picks.push(sp);
-    pool.splice(pool.indexOf(sp), 1);
+  while (picks.length < 3 && cats.length) {
+    var ci = Math.floor(Math.random()*cats.length);
+    var cat = cats.splice(ci,1)[0];
+    if (cat === 'special') picks.push(specPool[Math.floor(Math.random()*specPool.length)]);
+    else picks.push(cat);
   }
-  while (picks.length < 3 && pool.length) {
-    var i = Math.floor(Math.random()*pool.length);
-    picks.push(pool.splice(i,1)[0]);
+  /* all specials maxed (or similar): fill any gap so it is always 3 choices */
+  while (picks.length < 3 && specPool.length) {
+    var extra = specPool[Math.floor(Math.random()*specPool.length)];
+    if (picks.indexOf(extra) < 0) picks.push(extra); else break;
   }
-  /* shuffle so the special is not always on top */
   picks.sort(function(){ return Math.random()-0.5; });
   var box = $('lvChoices'); box.innerHTML = '';
   picks.forEach(function(u, idx){
@@ -804,7 +939,7 @@ function openLevelUp(){
   updateHUD();
 }
 function chooseUpgrade(u){
-  initAudio();
+  ensureAudio();
   u.apply();
   toast(u.icon + ' ' + u.name + '！');
   G.pendingLevels--;
@@ -819,6 +954,11 @@ function gainXP(n){
     G.level++;
     G.xpNext = xpNeed(G.level);
     G.pendingLevels++;
+    /* automatic small growth every level: HP / attack / speed */
+    G.player.maxHp += 8;
+    G.player.hp = Math.min(G.player.maxHp, G.player.hp + 8);
+    G.stats.atk *= 1.04;
+    G.stats.speed *= 1.012;
   }
   if (G.pendingLevels > 0 && state === 'playing') openLevelUp();
 }
@@ -972,7 +1112,7 @@ function explode(x,y,n,hue,up){
       rot:rand(0,6.3), vr:rand(-7,7),
       color:'hsl('+((hue+rand(-70,70)+360)%360)+',96%,'+rand(60,78)+'%)' });
   }
-  if(G.parts.length>650) G.parts.splice(0,G.parts.length-650);
+  if(G.parts.length>820) G.parts.splice(0,G.parts.length-820);
 }
 function ringBurst(x,y,hue,maxR){
   G.parts.push({ x:x, y:y, vx:0, vy:0, life:0.42, maxLife:0.42, r:8, shape:'ring',
@@ -995,7 +1135,7 @@ function fireBullets(){
     var off = (i - (way-1)/2) * 13;
     G.bullets.push({
       x:p.x+off, y:p.y-24, vx:Math.sin(a)*bSpeed, vy:-Math.cos(a)*bSpeed,
-      r:(pierce?16:8) * s.smoke * (rainbow?1.35:1),
+      r:(pierce?16:8) * (rainbow?1.35:1),
       dmg:dmg, pierce:pierce, rainbow:rainbow, crit:crit, hue:rand(0,360), hitIds:{}
     });
   });
@@ -1003,7 +1143,7 @@ function fireBullets(){
   for (var b=0;b<it.bears;b++){
     var bx = p.x + (b===0?-46:46), by = p.y+16;
     var crit2 = Math.random() < s.crit;
-    G.bullets.push({ x:bx, y:by-16, vx:0, vy:-bSpeed*0.94, r:7.5*s.smoke,
+    G.bullets.push({ x:bx, y:by-16, vx:0, vy:-bSpeed*0.94, r:7.5,
       dmg:5.5*s.atk*(crit2?3:1), pierce:false, rainbow:rainbow, crit:crit2, hue:rand(0,360), hitIds:{} });
   }
   sfx('shoot');
@@ -1015,7 +1155,7 @@ function enemyShoot(e, angle, speed, r, dmg, kind){
 function damagePlayer(raw){
   var p = G.player;
   if (p.invuln>0 || G.items.barrier>0 || state!=='playing') return;
-  var dmg = Math.max(1, raw - G.stats.def);
+  var dmg = Math.max(1, raw);
   p.hp -= dmg;
   p.invuln = 0.95;
   G.shake = Math.max(G.shake, 7);
@@ -1028,7 +1168,7 @@ function damagePlayer(raw){
 }
 function killEnemy(e, byPizza){
   /* combo */
-  G.combo++; G.comboT=2.6;
+  G.combo++; G.comboT=3.0;
   if(G.combo>G.maxCombo) G.maxCombo=G.combo;
   var mult=1+Math.min(120,G.combo)*0.01;
   var gained=Math.round(e.score*mult);
@@ -1036,27 +1176,27 @@ function killEnemy(e, byPizza){
   addText(e.x, e.y, '+'+gained, G.combo>=20?'#ff9de2':'#ffe66d', e.r>30?20:14);
   /* sparkly cute purification burst */
   var hue=e.kind==='police'?215:315;
-  var sparkle=Math.min(20, Math.floor(G.combo*0.55)) + Math.min(10, G.level);
-  explode(e.x, e.y, (e.r>38?34:(e.r>28?24:12)) + sparkle, hue, true);
-  if (G.combo>=8) explode(e.x, e.y, 8, rand(0,360), true);
+  var sparkle=Math.min(24, Math.floor(G.combo*0.65)) + Math.min(12, G.level);
+  explode(e.x, e.y, (e.r>38?38:(e.r>28?27:15)) + sparkle, hue, true);
+  if (G.combo>=8) explode(e.x, e.y, 10, rand(0,360), true);
   if(e.r>28) ringBurst(e.x, e.y, hue, e.r*2.6);
   dropOrbs(e.x, e.y, e.xp);
   if(e.type==='splitter' && !byPizza){
     for(var i=0;i<2;i++){ var c=spawnEnemy('swarm', e.x+(i===0?-18:18), e.y); c.vx=(i===0?-70:70); }
   }
   if(!byPizza){
-    var chance=e.type==='elite'?1:(e.type==='tank'?0.4:0.035+Math.min(0.035,G.stage*0.002));
+    var chance=e.type==='elite'?1:(e.type==='tank'?0.42:0.04+Math.min(0.04,G.stage*0.002));
     if(Math.random()<chance) dropItem(e.x, e.y);
   }
   /* chain explosion: big kills + combo milestones detonate neighbours;
      the milestone comes sooner as you level up (more exhilaration later) */
-  var chainEvery=Math.max(10, 20-Math.floor((G.level-1)/2));
+  var chainEvery=Math.max(8, 18-Math.floor((G.level-1)/2));
   if(e.type==='tank'||e.type==='elite'||G.combo%chainEvery===0){
-    G.booms.push({ x:e.x, y:e.y, r:e.type==='elite'?120:88, dmg:enemyHP(18)*(0.7+G.stats.atk*0.3) });
+    G.booms.push({ x:e.x, y:e.y, r:e.type==='elite'?132:(e.type==='tank'?104:94), dmg:enemyHP(20)*(0.75+G.stats.atk*0.35) });
     if(G.combo%chainEvery===0 && G.combo>0){ addText(G.player.x, G.player.y-64, G.combo+' COMBO!', '#ff6bd5', 24); sfx('combo'); }
   }
   if(e.type==='elite'){ G.hitstop=Math.max(G.hitstop,0.055); G.shake=Math.max(G.shake,8); }
-  else if(G.combo>0 && G.combo%25===0) G.shake=Math.max(G.shake,5);
+  else if(G.combo>0 && G.combo%20===0) G.shake=Math.max(G.shake,5);
   sfx('kill');
   if(G.phase==='wave'){
     G.kills++;
@@ -1206,7 +1346,7 @@ function updateSpecials(dt){
       if (e.hp>0 && dist2(sh.x,sh.y,e.x,e.y) < rr*rr){
         explode(sh.x, sh.y, 9, 160, true);
         list.forEach(function(o){
-          if (o!==e && !o.boss && o.hp>0 && dist2(sh.x,sh.y,o.x,o.y) < 46*46) hurtEnemy(o, sh.dmg*0.4);
+          if (o!==e && !o.boss && o.hp>0 && dist2(sh.x,sh.y,o.x,o.y) < 54*54) hurtEnemy(o, sh.dmg*0.5);
         });
         hurtEnemy(e, sh.dmg);
         sfx('hit');
@@ -1215,29 +1355,6 @@ function updateSpecials(dt){
     }
     return sh.t<2.8 && sh.y>-50 && sh.y<H+50 && sh.x>-50 && sh.x<W+50;
   });
-
-  /* --- orbiting smoke orbs --- */
-  d = specDef('orbit');
-  if (sp.orbit.lv>0){
-    sp.orbit.angle += dt*(2.2 + sp.orbit.lv*0.14);
-    var cnt = d.count(sp.orbit.lv), oR = d.radius(sp.orbit.lv), orbR = 12 + sp.orbit.lv*1.6;
-    for (var k=0;k<cnt;k++){
-      var oa = sp.orbit.angle + k*(Math.PI*2/cnt);
-      var ox = p.x + Math.cos(oa)*oR, oy = p.y + Math.sin(oa)*oR*0.92;
-      allTargets().forEach(function(e){
-        var rr = orbR + e.r*0.8;
-        if (e.hp>0 && (e.orbitCd||0) < G.time && dist2(ox,oy,e.x,e.y) < rr*rr){
-          e.orbitCd = G.time + 0.45;
-          explode(ox, oy, 6, 130, true);
-          hurtEnemy(e, d.dmg(sp.orbit.lv));
-        }
-      });
-      G.ebullets = G.ebullets.filter(function(bl){
-        if (dist2(ox,oy,bl.x,bl.y) < (orbR+7)*(orbR+7)){ explode(bl.x,bl.y,4,160); return false; }
-        return true;
-      });
-    }
-  }
 
   /* --- lightning --- */
   d = specDef('bolt');
@@ -1252,8 +1369,8 @@ function updateSpecials(dt){
           G.boltsFx.push({ x:e.x, y:e.y, t:0.24, seed:rand(0,100) });
           explode(e.x, e.y, 14, 52, true);
           allTargets().forEach(function(o){
-            if (o!==e && !o.boss && o.hp>0 && dist2(e.x,e.y,o.x,o.y) < 58*58)
-              hurtEnemy(o, d.dmg(sp.bolt.lv)*0.45);
+            if (o!==e && !o.boss && o.hp>0 && dist2(e.x,e.y,o.x,o.y) < 68*68)
+              hurtEnemy(o, d.dmg(sp.bolt.lv)*0.55);
           });
           hurtEnemy(e, d.dmg(sp.bolt.lv));
         });
@@ -1264,7 +1381,7 @@ function updateSpecials(dt){
   }
   G.boltsFx = G.boltsFx.filter(function(f){ f.t -= dt; return f.t>0; });
 
-  /* --- pizza rain --- */
+  /* --- pizza bombs --- */
   d = specDef('pizza');
   if (sp.pizza.lv>0){
     sp.pizza.t -= dt;
@@ -1278,18 +1395,18 @@ function updateSpecials(dt){
           G.pizzaFx.push({ x:clamp(tgt2.x+rand(-26,26),30,W-30), y:clamp(tgt2.y+rand(-16,16),70,H-60),
             t:-m*0.09, dur:0.55, dmg:d.dmg(sp.pizza.lv) });
         }
-        toast('🍕 ピザ雨！');
+        toast('🍕 ピザ爆弾！');
       } else sp.pizza.t = 0.5;
     }
   }
   G.pizzaFx = G.pizzaFx.filter(function(f){
     f.t += dt;
     if (f.t >= f.dur){
-      explode(f.x, f.y, 24, 36, true);
-      ringBurst(f.x, f.y, 36, 82);
-      G.ebullets = G.ebullets.filter(function(bl){ return dist2(bl.x,bl.y,f.x,f.y) >= 76*76; });
+      explode(f.x, f.y, 28, 36, true);
+      ringBurst(f.x, f.y, 36, 94);
+      G.ebullets = G.ebullets.filter(function(bl){ return dist2(bl.x,bl.y,f.x,f.y) >= 88*88; });
       allTargets().forEach(function(e){
-        if (e.hp>0 && dist2(f.x,f.y,e.x,e.y) < (76+e.r*0.5)*(76+e.r*0.5)) hurtEnemy(e, f.dmg);
+        if (e.hp>0 && dist2(f.x,f.y,e.x,e.y) < (88+e.r*0.5)*(88+e.r*0.5)) hurtEnemy(e, f.dmg);
       });
       G.shake = Math.max(G.shake, 4);
       sfx('pizzarain');
@@ -1316,7 +1433,7 @@ window.addEventListener('keyup', function(ev){ keys[ev.key.toLowerCase()] = fals
 
 var pointer = { down:false, id:null, lastX:0, lastY:0 };
 canvas.addEventListener('pointerdown', function(ev){
-  initAudio();
+  ensureAudio();
   if (state!=='playing') return;
   pointer.down = true; pointer.id = ev.pointerId;
   pointer.lastX = ev.clientX; pointer.lastY = ev.clientY;
@@ -1324,6 +1441,7 @@ canvas.addEventListener('pointerdown', function(ev){
 });
 canvas.addEventListener('pointermove', function(ev){
   if (!pointer.down || ev.pointerId!==pointer.id || !G) return;
+  ev.preventDefault();
   var dx = ev.clientX - pointer.lastX, dy = ev.clientY - pointer.lastY;
   pointer.lastX = ev.clientX; pointer.lastY = ev.clientY;
   var gain = 1.25;
@@ -1333,6 +1451,20 @@ canvas.addEventListener('pointermove', function(ev){
 function pointerEnd(ev){ if (ev.pointerId===pointer.id) pointer.down=false; }
 canvas.addEventListener('pointerup', pointerEnd);
 canvas.addEventListener('pointercancel', pointerEnd);
+/* Safari touch guards: no selection, long-press menu, or double-tap zoom.
+   Menu sheets keep their own vertical scrolling. */
+wrap.addEventListener('contextmenu', function(ev){ ev.preventDefault(); });
+wrap.addEventListener('selectstart', function(ev){ ev.preventDefault(); });
+wrap.addEventListener('dblclick', function(ev){ ev.preventDefault(); });
+document.addEventListener('gesturestart', function(ev){ ev.preventDefault(); });
+canvas.addEventListener('touchstart', function(ev){ ev.preventDefault(); }, { passive:false });
+canvas.addEventListener('touchmove', function(ev){ ev.preventDefault(); }, { passive:false });
+document.addEventListener('touchmove', function(ev){
+  if (state !== 'playing') return;
+  var t = ev.target;
+  if (t && t.closest && t.closest('.sheet, #lvChoices')) return;
+  ev.preventDefault();
+}, { passive:false });
 
 function update(dt){
   if (!G) return;
@@ -1369,12 +1501,11 @@ function update(dt){
   p.y += (p.ty - p.y) * follow;
   p.tilt = clamp((p.x-oldX) * 0.02, -0.35, 0.35);
   if (p.invuln>0) p.invuln -= dt;
-  if (s.regen>0 && p.hp>0) p.hp = Math.min(p.maxHp, p.hp + s.regen*dt);
   ['mushroom','rainbow','barrier'].forEach(function(k){ if (it[k]>0) it[k]-=dt; });
 
   /* firing */
   p.fireCd -= dt;
-  var interval = 0.30 / (s.rapid * (1 + it.joint*0.09));
+  var interval = 0.285 / (1 + it.joint*0.09);
   if (p.fireCd <= 0){ fireBullets(); p.fireCd = Math.max(interval, p.fireCd + interval); }
 
   /* special abilities fire on their own */
@@ -1565,10 +1696,10 @@ function update(dt){
         if (bl.crit) addText(e.x, e.y-e.r, 'CRIT!', '#ff6bd5', 16);
         explode(bl.x, bl.y, 3, bl.rainbow?bl.hue:130);
         sfx('hit');
-        /* splash: tiny at first, grows with smoke-size upgrades so crowds
-           only start melting together once you have built up */
-        var splashR = 24 * s.smoke + 8;
-        var splashFrac = clamp(0.10 + (s.smoke-1)*0.55, 0.10, 0.52);
+        /* splash: modest at first, grows as you level so crowds start
+           melting together once you have built up */
+        var splashR = 32 + Math.min(16, G.level*0.6);
+        var splashFrac = clamp(0.18 + G.level*0.008, 0.18, 0.42);
         for (var j=0;j<targets.length;j++){
           var o = targets[j];
           if (o===e || o.boss || o.hp<=0) continue;
@@ -1659,12 +1790,13 @@ function update(dt){
 
   /* candy orbs */
   var xpGain = 0;
+  var magR = magnetRadius(), magLv = magnetLv();
   G.orbs = G.orbs.filter(function(o){
     o.t += dt; o.rot += dt*3.4;
     var d2 = dist2(o.x,o.y,p.x,p.y);
-    if (d2 < s.magnet*s.magnet){
+    if (d2 < magR*magR){
       var d = Math.max(1, Math.sqrt(d2));
-      var pull = 600 * (1 - d/(s.magnet+60)) + 210;
+      var pull = 640 * (1 - d/(magR+60)) + 230 + magLv*45;
       o.vx += (p.x-o.x)/d * pull * dt * 3.4;
       o.vy += (p.y-o.y)/d * pull * dt * 3.4;
     } else { o.vx *= 0.94; o.vy += (112 - o.vy) * Math.min(1, dt*1.8); }
@@ -1674,9 +1806,18 @@ function update(dt){
   });
   if (xpGain>0) gainXP(xpGain);
 
-  /* item drops */
+  /* item drops (the magnet ability pulls these in too) */
   G.drops = G.drops.filter(function(d){
-    d.t += dt; d.y += d.vy*dt; d.x += Math.sin(d.t*2.4)*16*dt;
+    d.t += dt;
+    var dd2 = dist2(d.x,d.y,p.x,p.y);
+    if (magLv>0 && dd2 < magR*magR){
+      var dd = Math.max(1, Math.sqrt(dd2));
+      var spd = 250 + magLv*75;
+      d.x += (p.x-d.x)/dd * spd * dt;
+      d.y += (p.y-d.y)/dd * spd * dt;
+    } else {
+      d.y += d.vy*dt; d.x += Math.sin(d.t*2.4)*16*dt;
+    }
     var rr = d.r + p.r + 6;
     if (dist2(d.x,d.y,p.x,p.y) < rr*rr){ applyItem(d); return false; }
     return d.y < H+44;
@@ -2079,21 +2220,6 @@ function draw(dt){
       }
     });
     if (state!=='over') drawPlayer();
-    /* orbiting smoke orbs */
-    if (G.specials.orbit.lv>0 && state!=='over'){
-      var od=specDef('orbit'), ocnt=od.count(G.specials.orbit.lv), oRad=od.radius(G.specials.orbit.lv);
-      var orbR2=12+G.specials.orbit.lv*1.6;
-      for (var oi=0;oi<ocnt;oi++){
-        var oa2=G.specials.orbit.angle+oi*(Math.PI*2/ocnt);
-        var ox2=G.player.x+Math.cos(oa2)*oRad, oy2=G.player.y+Math.sin(oa2)*oRad*0.92;
-        circle(ox2,oy2,orbR2+6,'rgba(110,255,200,0.22)');
-        circle(ox2,oy2,orbR2,'rgba(190,255,228,0.62)');
-        ctx.beginPath(); ctx.arc(ox2,oy2,orbR2,0,Math.PI*2);
-        ctx.strokeStyle='rgba(230,255,244,0.8)'; ctx.lineWidth=2; ctx.stroke();
-        ctx.font=Math.round(orbR2*1.15)+'px serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
-        ctx.fillText('🌿',ox2,oy2+1);
-      }
-    }
     /* shockwave rings */
     G.shockFx.forEach(function(f){
       ctx.globalAlpha=clamp(f.t/0.4,0,1);
@@ -2123,7 +2249,7 @@ function draw(dt){
     G.pizzaFx.forEach(function(f){
       if (f.t<0) return;
       var k=clamp(f.t/f.dur,0,1);
-      ctx.beginPath(); ctx.ellipse(f.x,f.y,72,27,0,0,Math.PI*2);
+      ctx.beginPath(); ctx.ellipse(f.x,f.y,84,31,0,0,Math.PI*2);
       ctx.strokeStyle='rgba(255,190,80,'+(0.4+k*0.55)+')'; ctx.lineWidth=2.6; ctx.stroke();
       var py=f.y-230*(1-k)*(1-k);
       ctx.save(); ctx.translate(f.x,py); ctx.rotate(k*5.2);
@@ -2190,6 +2316,7 @@ var lastTs = performance.now();
 function loop(ts){
   var dt = Math.min(0.05, (ts-lastTs)/1000);
   lastTs = ts;
+  audioWatchdog();
   update(dt);
   draw(dt);
   requestAnimationFrame(loop);
@@ -2200,12 +2327,16 @@ requestAnimationFrame(loop);
 $('startBtn').addEventListener('click', startGame);
 $('retryBtn').addEventListener('click', startGame);
 $('resumeBtn').addEventListener('click', resumeGame);
-$('pauseBtn').addEventListener('click', function(){ initAudio(); pauseGame(); });
+$('pauseBtn').addEventListener('click', function(){ ensureAudio(); pauseGame(); });
 $('pauseTitleBtn').addEventListener('click', toTitle);
 $('overTitleBtn').addEventListener('click', toTitle);
 $('soundBtn').addEventListener('click', function(){ setSound(!soundOn); });
+['titleResetBtn','pauseResetBtn','overResetBtn'].forEach(function(id){
+  $(id).addEventListener('click', function(){ ensureAudio(); onResetTap(this); });
+});
+updateResetButtons();
 $('pauseSoundBtn').addEventListener('click', function(){ setSound(!soundOn); });
-document.addEventListener('pointerdown', function(){ if (state==='playing') initAudio(); }, { passive:true });
+document.addEventListener('pointerdown', function(){ if (state==='playing') ensureAudio(); }, { passive:true });
 })();
 </script>
 </body>
