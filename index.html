@@ -382,31 +382,31 @@ var memStore = {};
 function storeGet(k){ try { var v = localStorage.getItem(k); return v===null? (memStore[k]||null) : v; } catch(e){ return memStore[k]||null; } }
 function storeSet(k,v){ memStore[k]=v; try { localStorage.setItem(k,v); } catch(e){} }
 /* ---------------- difficulty modes ----------------
-   Shifted one step up (2026-12-19, Normal was too easy / Nightmare too
-   soft): Easy = the old Normal balance, Normal = old Hard, Hard = old
-   Nightmare, and Nightmare is a new, much nastier tier on top.
-   Sim-checked (assumed build growing from each mode's own XP/item feed):
-   new Nightmare vs old Nightmare — stage-1 clear ~29s vs ~17s, DPS vs
-   incoming enemy HP about half, enemy bullets ~1.9x, hits-to-die 4.1 vs
-   5.4, boss TTK ~1.4x; the richer XP feed (Lv13 by stage 10) keeps
-   growth able to fight back. Score multipliers shift with the tiers. */
+   Shifted one step down (2026-12-19, Nightmare too hard / Easy still a
+   bit too hard): Normal = the old Easy balance, Hard = old Normal,
+   Nightmare = old Hard, and Easy is a new, gentler tier underneath
+   (roughly the same step below Normal as Normal sits below Hard:
+   enemy HP/spawn/damage/fire/boss HP and the score multiplier all
+   scaled down, hard enemy types rarer, special bullet patterns and
+   elites unlocked later, BGM a touch slower). Score multipliers
+   shift with the tiers. */
 var DIFFS = {
   easy:      { id:'easy',      label:'Easy',      icon:'🌱',
+               hp:0.7, dmg:0.75, spawn:0.75, fire:0.78, bulletSpeed:0.9, bulletCount:0.8,
+               enemySpeed:0.94, bossHp:0.7, score:0.6, hardType:0.75, typeShift:0, bpmAdd:-6,
+               tripleStage:10, spinnerStage:18, burstStage:20, spiralStage:14, eliteStage:14, summonExtraStage:18 },
+  normal:    { id:'normal',    label:'Normal',    icon:'💨',
                hp:1, dmg:1, spawn:1, fire:1, bulletSpeed:1, bulletCount:1,
                enemySpeed:1, bossHp:1, score:1, hardType:1, typeShift:0, bpmAdd:0,
                tripleStage:8, spinnerStage:14, burstStage:16, spiralStage:11, eliteStage:12, summonExtraStage:14 },
-  normal:    { id:'normal',    label:'Normal',    icon:'💨',
+  hard:      { id:'hard',      label:'Hard',      icon:'🔥',
                hp:1.45, dmg:1.35, spawn:1.35, fire:1.30, bulletSpeed:1.12, bulletCount:1.25,
                enemySpeed:1.07, bossHp:1.5, score:1.6, hardType:1.35, typeShift:1, bpmAdd:6,
                tripleStage:6, spinnerStage:10, burstStage:12, spiralStage:8, eliteStage:10, summonExtraStage:10 },
-  hard:      { id:'hard',      label:'Hard',      icon:'🔥',
+  nightmare: { id:'nightmare', label:'Nightmare', icon:'💀',
                hp:2.1, dmg:1.75, spawn:1.75, fire:1.65, bulletSpeed:1.25, bulletCount:1.5,
                enemySpeed:1.15, bossHp:2.3, score:2.5, hardType:1.7, typeShift:2, bpmAdd:12,
-               tripleStage:4, spinnerStage:7, burstStage:9, spiralStage:6, eliteStage:8, summonExtraStage:1 },
-  nightmare: { id:'nightmare', label:'Nightmare', icon:'💀',
-               hp:2.95, dmg:2.3, spawn:2.15, fire:2.1, bulletSpeed:1.38, bulletCount:1.85,
-               enemySpeed:1.23, bossHp:3.4, score:4, hardType:2.05, typeShift:2, bpmAdd:18,
-               tripleStage:3, spinnerStage:5, burstStage:7, spiralStage:5, eliteStage:6, summonExtraStage:1 }
+               tripleStage:4, spinnerStage:7, burstStage:9, spiralStage:6, eliteStage:8, summonExtraStage:1 }
 };
 var DIFF_IDS = ['easy','normal','hard','nightmare'];
 var selectedDiff = storeGet('bong2_diff');
@@ -574,13 +574,26 @@ function onResetTap(btn){
    cancelScheduledValues), the context is resumed if iOS interrupted it,
    and the scheduler restarts and schedules immediately. If resume()
    still fails, the next tap anywhere rebuilds the whole context inside
-   that gesture. The watchdog never rebuilds outside a gesture (a context
-   created there starts suspended on iOS and may never start). */
+   that gesture.
+   Leaving the browser (another app / tab / lock) is the other killer:
+   iOS can leave the context "interrupted", suspended, closed, or even
+   "running" with a frozen clock, and deactivate the audio session.
+   Recovery mirrors Wasteland Looter, where this is proven on device:
+   leaving is remembered (hidden/pagehide/blur/freeze); returning
+   (visible/pageshow/focus/resume) retries session re-activation +
+   resume() + BGM scheduler restart several times over ~1.6s and
+   rebuilds the context if it still refuses to run; the FIRST trusted
+   tap after returning rebuilds a non-running context right inside the
+   gesture; a watchdog detects a frozen clock / long non-running state.
+   All sound is synthesized, so rebuilding loses nothing. */
 var AC = null, masterGain = null, musicGain = null, sfxGain = null, compNode = null;
 var soundOn = true, musicTimer = null, beat = 0, nextNoteTime = 0;
 var lastSchedTick = 0, lastWatchdog = 0, audioRecoverTries = 0;
 var audioNeedsGesture = false, audioCheckTimer = null, audioToastShown = false;
 var silentEl = null, silentUrl = null, audioSessionOk = false;
+var audioWasAway = false, audioEverRan = false, lastRebuildAt = 0;
+var recoveryTimers = [], resumePendingCtx = null, resumePendingAt = 0;
+var clockCtx = null, clockSample = null, clockSampleAt = 0, notRunningSince = 0;
 /* Loud enough for a phone speaker; a compressor on the master bus keeps
    stacked chiptune + SFX from clipping. (The old 0.34 music level with
    ~0.1 note gains was barely audible on a phone.) */
@@ -625,16 +638,28 @@ function silentWavUrl(){
   silentUrl = URL.createObjectURL(new Blob([buf], { type:'audio/wav' }));
   return silentUrl;
 }
-function startSilentLoop(){
-  if (audioSessionOk || !soundOn) return; /* AudioSession API already covers it */
+function startSilentLoop(force){
+  if (!soundOn) return;
+  /* Normally skipped when the AudioSession API already set playback, but
+     after an interruption replaying it (force) is what reactivates a
+     session another app took over, so recovery always replays it. */
+  if (!force && audioSessionOk && !silentEl) return;
   try {
     if (!silentEl) {
       silentEl = new Audio(silentWavUrl());
       silentEl.loop = true; silentEl.preload = 'auto';
       silentEl.setAttribute('playsinline','');
+      silentEl.setAttribute('webkit-playsinline','');
     }
     if (silentEl.paused) { var pr = silentEl.play(); if (pr && pr.catch) pr.catch(function(){}); }
   } catch(e){}
+}
+function pauseSilentLoop(){
+  try { if (silentEl && !silentEl.paused) silentEl.pause(); } catch(e){}
+}
+function markAudioRunning(){
+  audioEverRan = true; audioNeedsGesture = false; audioWasAway = false;
+  audioRecoverTries = 0; notRunningSince = 0;
 }
 function initAudio(){
   if (AC && AC.state !== 'closed') return true;
@@ -658,11 +683,26 @@ function initAudio(){
     startSilentLoop();
     nextNoteTime = AC.currentTime + 0.06; beat = 0;
     lastShootSfx = 0; /* new context clock starts at 0: reset SFX throttle */
+    if (AC.state === 'running') markAudioRunning();
     try {
-      AC.onstatechange = function(){
-        if (AC && AC.state !== 'running' && soundOn &&
-            (typeof state !== 'undefined') && (state === 'playing' || state === 'levelup'))
+      var ctx = AC;
+      ctx.onstatechange = function(){
+        if (ctx !== AC) return;
+        if (ctx.state === 'running') {
+          var wasAway = audioWasAway;
+          markAudioRunning();
+          applyGainLevels();
+          if (wasAway) restartMusicScheduler();
+          syncSoundUI();
+        } else if (ctx.state === 'interrupted' || ctx.state === 'closed') {
+          /* iOS killed it: the next trusted tap (or the return-recovery
+             retries) rebuilds instead of trusting resume() alone */
           audioNeedsGesture = true;
+          syncSoundUI();
+        } else if (soundOn && (typeof state !== 'undefined') &&
+                   (state === 'playing' || state === 'levelup')) {
+          audioNeedsGesture = true;
+        }
       };
     } catch(e){}
     if (musicTimer) clearInterval(musicTimer);
@@ -695,7 +735,7 @@ function scheduleAudioCheck(){
   clearTimeout(audioCheckTimer);
   audioCheckTimer = setTimeout(function(){
     if (!soundOn || !AC) return;
-    if (AC.state === 'running') { audioNeedsGesture = false; audioRecoverTries = 0; return; }
+    if (AC.state === 'running') { markAudioRunning(); syncSoundUI(); return; }
     /* resume() did not take: next tap rebuilds the context in-gesture */
     audioNeedsGesture = true;
     syncSoundUI();
@@ -705,23 +745,64 @@ function scheduleAudioCheck(){
     }
   }, 450);
 }
-/* Last resort, gesture-only: throw the stuck context away and build a
-   fresh one while the user activation is still live. */
+/* Throw the stuck context away and build a fresh one. Normally done
+   inside a tap gesture while the user activation is live; the return
+   recovery also tries it once outside a gesture (Looter-style). Flags
+   stay set until the new context is actually observed running, so a
+   rebuild that starts suspended still gets rebuilt again inside the
+   next tap. Callers enforce the ~900ms cooldown so touchend+click of
+   one tap cannot rebuild twice. */
 function rebuildAudioInGesture(){
   var old = AC;
   AC = null; masterGain = musicGain = sfxGain = compNode = null;
+  resumePendingCtx = null; clockCtx = null; clockSample = null;
+  lastRebuildAt = Date.now();
   if (musicTimer) { clearInterval(musicTimer); musicTimer = null; }
-  if (old && old.close) { try { old.close(); } catch(e){} }
-  audioNeedsGesture = false;
-  if (!initAudio()) { audioNeedsGesture = true; return false; }
+  if (old && old.close) { try { var cp = old.close(); if (cp && cp.catch) cp.catch(function(){}); } catch(e){} }
+  setPlaybackSession();
+  if (!initAudio()) { audioNeedsGesture = true; syncSoundUI(); return false; }
   applyGainLevels();
-  if (AC.state !== 'running') {
+  startSilentLoop(true); /* reactivate a session another app may hold */
+  if (AC.state === 'running') {
+    markAudioRunning();
+  } else {
+    audioNeedsGesture = true;
     try { var pr = AC.resume(); if (pr && pr.catch) pr.catch(function(){}); } catch(e){}
     unlockTick();
     scheduleAudioCheck();
   }
   restartMusicScheduler();
+  syncSoundUI();
   return true;
+}
+/* resume() outside a gesture (return recovery / watchdog), de-duplicated
+   so retries do not stack pending promises. On success the BGM scheduler
+   restarts from "now" so music is actually queued again. */
+function tryResumeAudio(){
+  if (!AC || !soundOn) return;
+  if (AC.state === 'running') { markAudioRunning(); return; }
+  if (AC.state === 'closed') { audioNeedsGesture = true; return; }
+  var now = Date.now();
+  if (resumePendingCtx === AC && now - resumePendingAt < 1200) return;
+  resumePendingCtx = AC; resumePendingAt = now;
+  var ctx = AC;
+  try {
+    var pr = ctx.resume();
+    if (pr && pr.then) pr.then(function(){
+      if (resumePendingCtx === ctx) resumePendingCtx = null;
+      if (ctx === AC && ctx.state === 'running' && soundOn) {
+        markAudioRunning();
+        applyGainLevels();
+        restartMusicScheduler();
+        syncSoundUI();
+      } else if (ctx === AC && !document.hidden) {
+        audioNeedsGesture = true; syncSoundUI();
+      }
+    }, function(){
+      if (resumePendingCtx === ctx) resumePendingCtx = null;
+      if (ctx === AC && !document.hidden) { audioNeedsGesture = true; syncSoundUI(); }
+    });
+  } catch(e){ resumePendingCtx = null; audioNeedsGesture = true; }
 }
 /* Bring the sound back. fromGesture=true must be called synchronously
    inside a tap handler; trusted=true only for click / touchend / key
@@ -739,20 +820,30 @@ function reviveAudio(fromGesture, trusted){
   }
   applyGainLevels();
   if (AC.state === 'running') {
-    audioNeedsGesture = false; audioRecoverTries = 0;
-    if (fromGesture) startSilentLoop();
+    var wasAway = audioWasAway;
+    markAudioRunning();
+    if (fromGesture) startSilentLoop(wasAway);
     syncSoundUI();
     restartMusicScheduler();
     return true;
   }
-  /* context is 'suspended' / 'interrupted' (iOS) */
-  if (trusted && audioNeedsGesture) return rebuildAudioInGesture();
+  /* Context is 'suspended' / 'interrupted' / 'closed' (iOS). First
+     trusted tap after returning — or after a known failure, or when
+     iOS outright interrupted/closed it — rebuilds right now inside
+     this gesture instead of a resume() iOS may silently ignore and
+     waiting for a second tap. The cooldown stops touchend+click of
+     one tap rebuilding twice; the later event just resumes the fresh
+     context inside its own gesture. */
+  if (trusted && (audioNeedsGesture || audioWasAway ||
+                  AC.state === 'interrupted' || AC.state === 'closed')) {
+    if (Date.now() - lastRebuildAt > 900) return rebuildAudioInGesture();
+  }
   setPlaybackSession();
   try {
     var pr = AC.resume();
     if (pr && pr.then) pr.then(function(){
       if (AC && AC.state === 'running' && soundOn) {
-        audioNeedsGesture = false; audioRecoverTries = 0;
+        markAudioRunning();
         applyGainLevels();
         syncSoundUI();
         restartMusicScheduler();
@@ -773,11 +864,14 @@ function playJingle(notes){
   notes.forEach(function(f,i){ tone(f, t + i*0.09, 0.2, 'square', 0.16, sfxGain); });
 }
 function ensureAudio(fromGesture){ return reviveAudio(!!fromGesture); }
-/* Watchdog: while playing with sound on, if the context died or the
-   scheduler stalled, try a plain resume. Rebuilding is left to the next
-   tap (see reviveAudio), never done from here. */
+/* Watchdog: while playing with sound on, catch a dead scheduler, a
+   context that stopped running, and the iOS case where state says
+   "running" but the clock is frozen and nothing is audible. Resume is
+   retried (de-duplicated); a frozen clock rebuilds the context, and
+   anything still not running is flagged so the next trusted tap
+   rebuilds inside that gesture. */
 function audioWatchdog(){
-  if (!soundOn) return;
+  if (!soundOn || document.hidden) return;
   if (typeof state === 'undefined') return;
   if (state !== 'playing' && state !== 'levelup') return;
   var now = performance.now();
@@ -785,13 +879,33 @@ function audioWatchdog(){
   lastWatchdog = now;
   if (!AC) { audioNeedsGesture = true; return; }
   var stalled = now - lastSchedTick > 700;
-  if (AC.state === 'running' && !stalled) { audioRecoverTries = 0; return; }
-  if (AC.state === 'running' && stalled) { restartMusicScheduler(); return; }
-  /* Do not spam resume() from here: outside a gesture iOS ignores or
-     rejects it, and repeated calls can leave a pending promise in the
-     way. Just flag it; the next trusted tap (click/touchend) rebuilds. */
+  if (AC.state === 'running') {
+    /* frozen-clock detection: sample currentTime over ~0.9s+ */
+    if (clockCtx === AC && clockSample !== null && now - clockSampleAt > 3000) {
+      clockSample = AC.currentTime; clockSampleAt = now; /* stale sample (was away/paused): resample, not frozen */
+    } else if (clockCtx === AC && clockSample !== null && now - clockSampleAt >= 900) {
+      var advanced = AC.currentTime - clockSample;
+      clockSample = AC.currentTime; clockSampleAt = now;
+      if (advanced < 0.05) {
+        audioNeedsGesture = true;
+        tryResumeAudio();
+        if (audioEverRan && Date.now() - lastRebuildAt > 1500) rebuildAudioInGesture();
+        return;
+      }
+    } else if (clockCtx !== AC || clockSample === null) {
+      clockCtx = AC; clockSample = AC.currentTime; clockSampleAt = now;
+    }
+    markAudioRunning();
+    if (silentEl && silentEl.paused && audioEverRan) startSilentLoop(true);
+    if (stalled) restartMusicScheduler();
+    return;
+  }
+  /* not running while playing */
+  clockCtx = null; clockSample = null;
+  if (!notRunningSince) notRunningSince = now;
+  tryResumeAudio();
   audioRecoverTries++;
-  if (audioRecoverTries >= 2 && !audioNeedsGesture) {
+  if ((audioRecoverTries >= 2 || now - notRunningSince > 2000) && !audioNeedsGesture) {
     audioNeedsGesture = true;
     syncSoundUI();
     if (!audioToastShown) { audioToastShown = true; toast('🔊 音が出ない時は画面をタップしてね'); }
@@ -922,20 +1036,80 @@ function setSound(on){
   syncSoundUI();
   if (on) reviveAudio(true, true); /* called from the sound button tap */
 }
-function onReturnToPage(){
-  if (!soundOn || !AC) { syncSoundUI(); return; }
-  applyGainLevels();
-  /* focus/pageshow are not user activation: if iOS interrupted the
-     context while away, flag it so the next tap rebuilds in-gesture. */
-  if (AC.state !== 'running') audioNeedsGesture = true;
-  syncSoundUI();
+/* Returning from another app/tab: iOS may need a moment before the
+   audio session is ours again, so retry over ~1.6s. The first attempt
+   force-restarts the BGM scheduler (its interval may have been
+   throttled/killed while away); later attempts only resume/rebuild if
+   sound is still not running, so a healthy return is not stuttered by
+   repeated restarts. If it still will not run, audioNeedsGesture /
+   audioWasAway make the first trusted tap rebuild in-gesture. Never
+   creates a context here: that still waits for a tap. */
+function recoverAudio(){
+  if (document.hidden) return;
+  recoveryTimers.forEach(function(t){ clearTimeout(t); });
+  recoveryTimers = [];
+  [0,120,350,800,1600].forEach(function(delay, idx){
+    recoveryTimers.push(setTimeout(function(){
+      if (document.hidden || !soundOn) return;
+      setPlaybackSession();
+      if (!AC) { syncSoundUI(); return; }
+      applyGainLevels();
+      if (audioEverRan) startSilentLoop(true);
+      if (AC.state === 'running') {
+        var wasAway = audioWasAway;
+        markAudioRunning();
+        /* restart once on return (dead interval / stale nextNoteTime),
+           afterwards only if the scheduler actually stalled */
+        if (idx === 0 && wasAway) restartMusicScheduler();
+        else if (performance.now() - lastSchedTick > 700) restartMusicScheduler();
+        syncSoundUI();
+        return;
+      }
+      tryResumeAudio();
+      if (idx === 0) restartMusicScheduler(); /* queues nothing until running; keeps times fresh */
+      if (delay >= 800) { audioNeedsGesture = true; syncSoundUI(); }
+      if (delay >= 1600 && AC && AC.state !== 'running' &&
+          Date.now() - lastRebuildAt > 900) rebuildAudioInGesture();
+    }, delay));
+  });
+}
+function markAudioAway(){
+  audioWasAway = true;
+  recoveryTimers.forEach(function(t){ clearTimeout(t); });
+  recoveryTimers = [];
+  pauseSilentLoop(); /* never play behind another app */
+  clockCtx = null; clockSample = null; notRunningSince = 0;
 }
 document.addEventListener('visibilitychange', function(){
-  if (document.hidden) { if (state==='playing') pauseGame(); }
-  else onReturnToPage();
+  if (document.hidden) {
+    markAudioAway();
+    if (typeof state !== 'undefined' && state === 'playing') pauseGame();
+  } else recoverAudio();
 });
-window.addEventListener('pageshow', onReturnToPage);
-window.addEventListener('focus', onReturnToPage);
+window.addEventListener('pageshow', recoverAudio); /* incl. bfcache restore */
+window.addEventListener('focus', function(){
+  if (audioWasAway) recoverAudio();
+  else if (soundOn && AC && AC.state !== 'running') tryResumeAudio();
+});
+window.addEventListener('blur', function(){ audioWasAway = true; });
+window.addEventListener('pagehide', markAudioAway);
+document.addEventListener('freeze', markAudioAway);
+document.addEventListener('resume', recoverAudio);
+/* Newer Safari reports the session itself being interrupted by other apps. */
+try {
+  if (navigator.audioSession && 'onstatechange' in navigator.audioSession) {
+    navigator.audioSession.onstatechange = function(){
+      try {
+        var st = navigator.audioSession.state;
+        if ((st === 'interrupted' || st === 'inactive') && !document.hidden && audioEverRan) {
+          audioWasAway = true; recoverAudio();
+        } else if (st === 'active' && !document.hidden && soundOn && AC && AC.state !== 'running') {
+          tryResumeAudio();
+        }
+      } catch(e){}
+    };
+  }
+} catch(e){}
 
 /* ---------------- game state ---------------- */
 var state = 'title'; /* title | playing | levelup | paused | over */
@@ -2710,19 +2884,24 @@ $('soundTestBtn').addEventListener('click', function(){
   playJingle([659,880,1175,1568]);
 });
 syncSoundUI(); /* button labels always match the actual sound state */
-/* If iOS killed the context and resume() failed, the next trusted tap
-   (click / touchend — the events iOS counts as user activation for
-   audio) rebuilds it inside that gesture, capture phase so it happens
-   before the tapped button's own handler. pointerdown only resumes:
-   rebuilding there could loop forever on a suspended context. */
+/* First trusted tap after returning from another app (or after iOS
+   killed the context): click / touchend / keydown — the events iOS
+   counts as user activation for audio — rebuild a non-running context
+   inside that gesture, capture phase so it happens before the tapped
+   button's own handler. Even a "running" context gets a scheduler
+   restart on that first tap back (frozen-clock case). pointerdown only
+   resumes: rebuilding there could loop forever on a suspended context
+   at every drag start. */
 function trustedTapRevive(ev){
-  if (!soundOn || !AC || AC.state === 'running') return;
+  if (!soundOn || !AC) return;
+  if (AC.state === 'running' && !audioWasAway && !audioNeedsGesture) return;
   var t = ev.target;
   if (t && t.closest && t.closest('#soundBtn, #pauseSoundBtn')) return; /* toggling off */
   reviveAudio(true, true);
 }
 document.addEventListener('click', trustedTapRevive, { passive:true, capture:true });
 document.addEventListener('touchend', trustedTapRevive, { passive:true, capture:true });
+document.addEventListener('keydown', trustedTapRevive, { passive:true, capture:true });
 document.addEventListener('pointerdown', function(){
   if (!soundOn || !AC) return; /* never create a context on pointerdown */
   if (AC.state !== 'running') reviveAudio(true, false);
