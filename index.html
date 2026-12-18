@@ -219,6 +219,38 @@
   .rankRow.me { background:linear-gradient(90deg,rgba(255,230,109,.4),rgba(255,107,213,.35)); outline:2px solid #ffe66d; }
   .rankEmpty { text-align:center; font-size:13px; opacity:.85; padding:8px 0; }
   .rankIn { text-align:center; font-size:17px; font-weight:800; color:#ffe66d; margin-top:10px; text-shadow:0 2px 8px #000; }
+  /* achievements */
+  #achPopup {
+    position:absolute; left:50%; top:calc(env(safe-area-inset-top,0px) + 122px); z-index:30;
+    width:min(92%,420px); transform:translateX(-50%) translateY(-18px) scale(.92);
+    display:flex; align-items:center; gap:12px; pointer-events:none;
+    background:linear-gradient(120deg,rgba(74,20,140,.96),rgba(160,20,110,.94));
+    border:3px solid #ffe66d; border-radius:18px; padding:11px 15px;
+    box-shadow:0 10px 30px rgba(0,0,0,.6), 0 0 22px rgba(255,230,109,.45);
+    opacity:0; transition:opacity .22s, transform .22s;
+  }
+  #achPopup.show { opacity:1; transform:translateX(-50%) translateY(0) scale(1); }
+  #achPopup .aic { font-size:40px; flex:none; filter:drop-shadow(0 3px 6px rgba(0,0,0,.5)); }
+  #achPopup .ahead { font-size:12px; font-weight:800; letter-spacing:.14em; color:#ffe66d; }
+  #achPopup .aname { font-size:19px; font-weight:800; line-height:1.25; }
+  #achPopup .adesc { font-size:12.5px; opacity:.95; line-height:1.35; }
+  #achCount { text-align:center; font-weight:800; color:#ffe66d; font-size:16px; margin:4px 0 12px; }
+  .achRow {
+    display:flex; gap:11px; align-items:flex-start; padding:10px 12px; margin-bottom:8px;
+    background:rgba(255,255,255,.07); border:1.5px solid rgba(255,255,255,.25); border-radius:15px;
+  }
+  .achRow.unlocked { background:linear-gradient(120deg,rgba(255,230,109,.22),rgba(255,107,213,.16)); border-color:#ffe66d; }
+  .achRow.locked { opacity:.62; }
+  .achRow.locked .aic { filter:grayscale(1); }
+  .achRow .aic { font-size:32px; flex:none; line-height:1.15; }
+  .achRow .abody { flex:1; min-width:0; }
+  .achRow .aname { font-weight:800; font-size:15.5px; }
+  .achRow .astate { float:right; font-size:12px; font-weight:800; color:#ffe66d; }
+  .achRow.locked .astate { color:#cfc4e8; }
+  .achRow .adesc { font-size:12.5px; opacity:.92; line-height:1.4; margin-top:1px; }
+  .achBar { height:8px; border-radius:4px; background:rgba(0,0,0,.5); border:1px solid rgba(255,255,255,.4); overflow:hidden; margin-top:7px; }
+  .achBar > div { height:100%; background:linear-gradient(90deg,#7dff6a,#ffe66d); }
+  .achProg { font-size:12px; font-weight:800; color:#9be7ff; margin-top:4px; text-align:right; }
   @media (prefers-reduced-motion: reduce){
     .bigBtn, h1.gameTitle, #titleEmoji, #hint.show { animation:none; }
     #hpBar.warn { animation:none; box-shadow:0 0 18px 4px rgba(255,150,40,.85); }
@@ -253,6 +285,7 @@
   <div id="combo"><span class="n">0</span><span class="w">COMBO!</span><div id="comboBarWrap"><div id="comboBar"></div></div></div>
   <div id="banner"></div>
   <div id="toast"></div>
+  <div id="achPopup" role="status" aria-live="polite"></div>
   <div id="hint">👆 ドラッグで移動！ 煙は自動でモクモク</div>
 
   <!-- TITLE -->
@@ -271,6 +304,7 @@
         <div id="bestLine"></div>
       </div>
 
+      <button class="subBtn" id="titleAchBtn" style="margin:12px 0 4px">🏅 実績一覧</button>
       <div class="lvNote">⭐ <b>レベルアップ</b><br>
       レベルが上がると<b>HPだけが少し自動でアップ</b>。さらに<b>攻撃力／防御力／スピード／特殊能力</b>からランダムな3択で1つ選んで強化できるよ。ライフはHPゲージ制で、被弾してもすぐ終わらない。</div>
 
@@ -330,6 +364,7 @@
   <div class="overlay" id="pauseOverlay">
     <div class="sheet">
       <div class="panelTitle">⏸️ ポーズ中</div>
+      <button class="subBtn" id="pauseAchBtn">🏅 実績一覧</button>
       <div class="statList" id="pauseStats"></div>
       <div class="secTitle" id="pauseRankTitle">🏆 ハイスコア ランキング TOP10 🏆</div>
       <div class="rankList" id="pauseRanking"></div>
@@ -357,6 +392,18 @@
     <div class="footBtn">
       <button class="bigBtn" id="retryBtn">🔁 もう一度</button>
       <button class="subBtn" id="overTitleBtn">タイトルへ戻る</button>
+    </div>
+  </div>
+  <!-- ACHIEVEMENTS -->
+  <div class="overlay" id="achOverlay">
+    <div class="sheet">
+      <div class="panelTitle">🏅 実績</div>
+      <div id="achCount"></div>
+      <div id="achList"></div>
+      <p class="howto">実績はハイスコアをリセットしても消えないよ。</p>
+    </div>
+    <div class="footBtn">
+      <button class="bigBtn" id="achCloseBtn">閉じる</button>
     </div>
   </div>
 </div>
@@ -509,6 +556,7 @@ function renderTitleRanking(){
   if (el) el.innerHTML = rankingHTML(selectedDiff, null);
   updateBestLine();
   updateResetButtons();
+  renderAchButtons();
 }
 /* high-score reset: in-page two-tap confirmation (first tap asks, second
    erases). Only the mode shown on that screen is erased. */
@@ -565,6 +613,194 @@ function onResetTap(btn){
   updateResetButtons();
   toast('🗑️ ' + DIFFS[mode].label + ' のハイスコアを消したよ');
 }
+
+
+/* ---------------- achievements ----------------
+   25 achievements. Cumulative counters (kills / boss kills / items)
+   and bests (stage / level / combo / score / per-difficulty stage /
+   special Lv) persist in localStorage; anything derivable from the
+   existing best records is unlocked retroactively on first load.
+   Unlocking queues a popup + fanfare; the list (title / pause) shows
+   locked/unlocked with progress. High-score reset does not erase them. */
+var ACH_DEFS = [
+  { id:'stage10', icon:'🏁', name:'前作の壁を越えて', desc:'STAGE 10に到達する', key:'stage', target:10 },
+  { id:'stage20', icon:'🌊', name:'ここからが本番', desc:'STAGE 20に到達する', key:'stage', target:20 },
+  { id:'stage30', icon:'🔥', name:'浄化の達人', desc:'STAGE 30に到達する', key:'stage', target:30 },
+  { id:'stage50', icon:'👑', name:'煙の王様', desc:'STAGE 50に到達する', key:'stage', target:50 },
+  { id:'level10', icon:'⭐', name:'育ってきたね', desc:'レベル10になる', key:'level', target:10 },
+  { id:'level20', icon:'🌟', name:'きらめくボング', desc:'レベル20になる', key:'level', target:20 },
+  { id:'level30', icon:'💫', name:'伝説の煙', desc:'レベル30になる', key:'level', target:30 },
+  { id:'combo50', icon:'💥', name:'50コンボ！', desc:'コンボを50までつなげる', key:'combo', target:50 },
+  { id:'combo100', icon:'🔥', name:'100コンボ！', desc:'コンボを100までつなげる', key:'combo', target:100 },
+  { id:'combo200', icon:'🌈', name:'200コンボ！！', desc:'コンボを200までつなげる', key:'combo', target:200 },
+  { id:'score50k', icon:'🏆', name:'スコア5万点', desc:'1プレイで50,000点を取る', key:'score', target:50000 },
+  { id:'score200k', icon:'🥇', name:'スコア20万点', desc:'1プレイで200,000点を取る', key:'score', target:200000 },
+  { id:'score500k', icon:'💎', name:'スコア50万点', desc:'1プレイで500,000点を取る', key:'score', target:500000 },
+  { id:'kills100', icon:'🌿', name:'浄化デビュー', desc:'敵を累計100体浄化する', key:'kills', target:100 },
+  { id:'kills1000', icon:'🍕', name:'浄化マニア', desc:'敵を累計1,000体浄化する', key:'kills', target:1000 },
+  { id:'kills5000', icon:'🕊️', name:'平和の使者', desc:'敵を累計5,000体浄化する', key:'kills', target:5000 },
+  { id:'boss1', icon:'🚨', name:'はじめてのボス撃破', desc:'ボスを1体倒す', key:'boss', target:1 },
+  { id:'boss10', icon:'😎', name:'ボスハンター', desc:'ボスを累計10体倒す', key:'boss', target:10 },
+  { id:'items25', icon:'🎁', name:'アイテムコレクター', desc:'アイテムを累計25個取る', key:'items', target:25 },
+  { id:'items100', icon:'🧸', name:'アイテム大好き', desc:'アイテムを累計100個取る', key:'items', target:100 },
+  { id:'spec5', icon:'💫', name:'特殊能力マスター', desc:'特殊能力を1つLv5まで育てる', key:'spec', target:5 },
+  { id:'hard10', icon:'🔥', name:'Hardでも止まらない', desc:'HardでSTAGE 10に到達する', key:'hardStage', target:10 },
+  { id:'nightmare5', icon:'💀', name:'悪夢を生き延びて', desc:'NightmareでSTAGE 5に到達する', key:'nightmareStage', target:5 },
+  { id:'nodamage', icon:'🕶️', name:'無傷クリア', desc:'1ステージをダメージなしでクリアする', key:'nodamage', target:1 },
+  { id:'comeback', icon:'💚', name:'逆転の回復', desc:'HPが1/4以下になってから、半分以上まで回復する', key:'comeback', target:1 }
+];
+var achUnlocked = {};
+var achStats = { kills:0, bossKills:0, items:0, bestStage:0, bestLevel:0, bestCombo:0,
+                 bestScore:0, maxSpecLv:0, noDamage:0, comeback:0, diffStage:{} };
+DIFF_IDS.forEach(function(id){ achStats.diffStage[id] = 0; });
+(function loadAchievements(){
+  try {
+    var raw = storeGet('bong2_ach_v1');
+    if (raw) {
+      var obj = JSON.parse(raw);
+      if (obj && obj.unlocked) achUnlocked = obj.unlocked;
+      if (obj && obj.stats) {
+        var st = obj.stats;
+        ['kills','bossKills','items','bestStage','bestLevel','bestCombo','bestScore','maxSpecLv','noDamage','comeback']
+          .forEach(function(k){ if (typeof st[k] === 'number') achStats[k] = st[k]; });
+        if (st.diffStage) DIFF_IDS.forEach(function(id){
+          if (typeof st.diffStage[id] === 'number') achStats.diffStage[id] = st.diffStage[id];
+        });
+      }
+    }
+  } catch(e){}
+  /* fold in the existing best records (retroactive unlock source) */
+  DIFF_IDS.forEach(function(id){
+    var b = bests[id];
+    achStats.bestStage = Math.max(achStats.bestStage, b.stage|0);
+    achStats.bestLevel = Math.max(achStats.bestLevel, b.level|0);
+    achStats.bestCombo = Math.max(achStats.bestCombo, b.combo|0);
+    achStats.bestScore = Math.max(achStats.bestScore, b.score|0);
+    achStats.diffStage[id] = Math.max(achStats.diffStage[id], b.stage|0);
+  });
+})();
+var achLastSave = 0;
+function saveAchievements(force){
+  var now = Date.now();
+  if (!force && now - achLastSave < 1500) return; /* counters tick often; don't hammer storage */
+  achLastSave = now;
+  storeSet('bong2_ach_v1', JSON.stringify({ unlocked:achUnlocked, stats:achStats }));
+}
+function syncAchStats(){
+  if (typeof G === 'undefined' || !G) return;
+  achStats.bestStage = Math.max(achStats.bestStage, G.stage);
+  achStats.bestLevel = Math.max(achStats.bestLevel, G.level);
+  achStats.bestCombo = Math.max(achStats.bestCombo, G.maxCombo, G.combo);
+  achStats.bestScore = Math.max(achStats.bestScore, G.score);
+  achStats.diffStage[G.diffId] = Math.max(achStats.diffStage[G.diffId]|0, G.stage);
+  for (var k in G.specials) achStats.maxSpecLv = Math.max(achStats.maxSpecLv, G.specials[k].lv);
+}
+function achValue(def){
+  switch (def.key) {
+    case 'stage': return achStats.bestStage;
+    case 'level': return achStats.bestLevel;
+    case 'combo': return achStats.bestCombo;
+    case 'score': return achStats.bestScore;
+    case 'kills': return achStats.kills;
+    case 'boss': return achStats.bossKills;
+    case 'items': return achStats.items;
+    case 'spec': return achStats.maxSpecLv;
+    case 'hardStage': return achStats.diffStage.hard|0;
+    case 'nightmareStage': return achStats.diffStage.nightmare|0;
+    case 'nodamage': return achStats.noDamage;
+    case 'comeback': return achStats.comeback;
+  }
+  return 0;
+}
+function achUnlockedCount(){
+  return ACH_DEFS.filter(function(d){ return achUnlocked[d.id]; }).length;
+}
+function renderAchButtons(){
+  var label = '🏅 実績一覧（' + achUnlockedCount() + ' / ' + ACH_DEFS.length + ' 解除）';
+  ['titleAchBtn','pauseAchBtn'].forEach(function(id){
+    var b = document.getElementById(id);
+    if (b) b.textContent = label;
+  });
+}
+var achQueue = [], achShowing = false;
+function queueAchPopup(def){ achQueue.push(def); if (!achShowing) nextAchPopup(); }
+function nextAchPopup(){
+  var def = achQueue.shift();
+  if (!def) { achShowing = false; return; }
+  achShowing = true;
+  var el = document.getElementById('achPopup');
+  el.innerHTML = '<span class="aic">' + def.icon + '</span><span>' +
+    '<div class="ahead">🏅 実績解除！</div>' +
+    '<div class="aname">' + def.name + '</div>' +
+    '<div class="adesc">' + def.desc + '</div></span>';
+  el.classList.add('show');
+  sfx('achievement');
+  setTimeout(function(){
+    el.classList.remove('show');
+    setTimeout(nextAchPopup, 260);
+  }, 3200);
+}
+function checkAchievements(silent){
+  syncAchStats();
+  var newly = [];
+  ACH_DEFS.forEach(function(def){
+    if (!achUnlocked[def.id] && achValue(def) >= def.target) {
+      achUnlocked[def.id] = new Date().toISOString();
+      newly.push(def);
+    }
+  });
+  if (newly.length) {
+    saveAchievements(true);
+    renderAchButtons();
+    if (!silent) newly.forEach(queueAchPopup);
+  } else saveAchievements(false);
+  return newly.length;
+}
+function achProgressText(def){
+  var v = Math.min(achValue(def), def.target);
+  if (def.key === 'stage' || def.key === 'hardStage' || def.key === 'nightmareStage')
+    return 'STAGE ' + v + ' / ' + def.target;
+  if (def.key === 'level' || def.key === 'spec') return 'Lv' + v + ' / Lv' + def.target;
+  if (def.target === 1) return achUnlocked[def.id] ? '達成！' : '未達成';
+  return v.toLocaleString() + ' / ' + def.target.toLocaleString();
+}
+function renderAchList(){
+  document.getElementById('achCount').textContent =
+    '解除済み ' + achUnlockedCount() + ' / ' + ACH_DEFS.length;
+  document.getElementById('achList').innerHTML = ACH_DEFS.map(function(def){
+    var un = !!achUnlocked[def.id];
+    var pct = Math.min(100, achValue(def) / def.target * 100);
+    return '<div class="achRow ' + (un ? 'unlocked' : 'locked') + '">' +
+      '<span class="aic">' + def.icon + '</span><span class="abody">' +
+      '<span class="astate">' + (un ? '🏅 解除済み' : '🔒 未解除') + '</span>' +
+      '<div class="aname">' + def.name + '</div>' +
+      '<div class="adesc">' + def.desc + '</div>' +
+      '<div class="achBar"><div style="width:' + pct + '%"></div></div>' +
+      '<div class="achProg">' + achProgressText(def) +
+        (un ? '　' + fmtDate(achUnlocked[def.id]) + ' 解除' : '') + '</div>' +
+      '</span></div>';
+  }).join('');
+}
+var achReturn = 'title';
+function openAchievements(from){
+  achReturn = from;
+  syncAchStats();
+  renderAchList();
+  showOverlay('achOverlay');
+}
+function closeAchievements(){
+  showOverlay(achReturn === 'pause' ? 'pauseOverlay' : 'titleOverlay');
+  renderAchButtons();
+}
+/* retroactive unlocks from records that already exist */
+(function(){
+  var retro = checkAchievements(true);
+  renderAchButtons();
+  if (retro > 0) setTimeout(function(){
+    queueAchPopup({ icon:'🏅', name:'実績を遡って解除！',
+      desc:'今までの記録から ' + retro + ' 個の実績が解除されたよ。実績一覧を見てみてね' });
+  }, 700);
+})();
 
 /* ---------------- audio ----------------
    Pause strategy (the fix for "sound gone after pause"): pausing NEVER
@@ -1093,6 +1329,7 @@ function sfx(name){
   else if (name==='shock'){ tone(140, t, 0.34, 'sine', 0.3, sfxGain, 38); noiseHit(t,0.22,0.12,900); tone(1568,t,0.16,'square',0.05,sfxGain,2093); }
   else if (name==='homing'){ tone(1175, t, 0.12, 'square', 0.05, sfxGain, 1760); }
   else if (name==='bolt'){ noiseHit(t,0.16,0.18,4200); tone(3136,t,0.2,'square',0.07,sfxGain,392); tone(98,t,0.24,'sine',0.22,sfxGain,49); }
+  else if (name==='achievement'){ [784,988,1175,1568,2093].forEach(function(f,i){ tone(f, t+i*0.09, 0.26, 'triangle', 0.18); tone(f*2, t+i*0.09, 0.14, 'square', 0.05); }); noiseHit(t+0.36,0.18,0.06,6000,'highpass'); }
   else if (name==='pizzarain'){ tone(784,t,0.16,'square',0.07,sfxGain,392); noiseHit(t+0.05,0.2,0.12,600); }
 }
 function speakMunchies(){
@@ -1209,7 +1446,9 @@ function newGame(){
     ouchT:0, ouchCd:0, /* "Ouch!" speech bubble timer + cooldown so it never machine-guns */
     homingShots:[], boltsFx:[], pizzaFx:[], shockFx:[],
     boss:null, spawnT:0.5, shake:0, flash:0, flashColor:'255,255,255', hue:265, hintT:4.5, startedAt:Date.now(),
-    hpAlert:0 /* 0 = above half, 1 = half alert shown, 2 = quarter alert shown */
+    hpAlert:0, /* 0 = above half, 1 = half alert shown, 2 = quarter alert shown */
+    stageDamage:false, /* any HP lost this stage (no-damage clear) */
+    wasCritical:false /* HP hit 1/4 or below; recovering past half unlocks the comeback */
   };
 }
 /* Difficulty curve: every stage is a little harder than the last — no cliff.
@@ -1229,7 +1468,7 @@ function dist2(ax,ay,bx,by){ var dx=ax-bx, dy=ay-by; return dx*dx+dy*dy; }
 /* ---------------- DOM helpers ---------------- */
 function $(id){ return document.getElementById(id); }
 function showOverlay(id){
-  ['titleOverlay','levelupOverlay','pauseOverlay','overOverlay'].forEach(function(o){
+  ['titleOverlay','levelupOverlay','pauseOverlay','overOverlay','achOverlay'].forEach(function(o){
     $(o).classList.toggle('open', o===id);
   });
 }
@@ -1281,6 +1520,12 @@ function updateHUD(){
     G.hpAlert = zone;
     if (state==='playing' && p.hp>0) showHpAlert(zone);
   } else if (zone < G.hpAlert) G.hpAlert = zone;
+  if (frac <= 0.25 && p.hp > 0) G.wasCritical = true;
+  else if (G.wasCritical && frac >= 0.5) {
+    G.wasCritical = false;
+    achStats.comeback = 1;
+    checkAchievements();
+  }
   $('lvLabel').textContent = '⭐ Lv' + G.level;
   $('xpFill').style.width = clamp(G.xp/G.xpNext*100,0,100) + '%';
   $('stageText').textContent = 'STAGE ' + G.stage;
@@ -1346,6 +1591,7 @@ function startGame(){
 }
 function toTitle(){
   disarmReset();
+  saveAchievements(true);
   state = 'title'; G = null;
   $('hud').style.display = 'none';
   $('hpAlert').className = ''; $('hpAlert').textContent = '';
@@ -1361,6 +1607,8 @@ function pauseGame(){
      queueing notes while paused, which is all the silencing needed.
      Ramping musicGain to ~0 is what used to leave the game silent. */
   disarmReset();
+  saveAchievements(true);
+  renderAchButtons();
   $('pauseStats').innerHTML = statsHTML();
   $('pauseRankTitle').textContent = rankTitleText(G.diffId);
   $('pauseRanking').innerHTML = rankingHTML(G.diffId, null);
@@ -1405,6 +1653,8 @@ function gameOver(){
   var rankIdx = ranking.indexOf(entry);
   rankings[mode] = ranking.slice(0,10);
   saveRankings();
+  checkAchievements();
+  saveAchievements(true);
   var rankedIn = rankIdx >= 0 && rankIdx < 10;
   $('rankInLine').textContent = rankedIn
     ? '🎉 ' + DIFFS[mode].label + ' ' + (rankIdx+1) + '位にランクイン！ 🎉' : '';
@@ -1507,6 +1757,11 @@ SPEC_DEFS.forEach(function(d){
 function heal(n){
   G.player.hp = Math.min(G.player.maxHp, G.player.hp + n);
   addText(G.player.x, G.player.y-34, '+' + Math.round(n), '#7dff6a', 17);
+  if (G.wasCritical && G.player.hp >= G.player.maxHp * 0.5) {
+    G.wasCritical = false;
+    achStats.comeback = 1;
+  }
+  checkAchievements();
 }
 function openLevelUp(){
   state = 'levelup';
@@ -1549,6 +1804,7 @@ function openLevelUp(){
 function chooseUpgrade(u){
   reviveAudio(true, true); /* inside the choice tap (click) */
   u.apply();
+  checkAchievements();
   toast(u.icon + ' ' + u.name + '！');
   G.pendingLevels--;
   updateHUD();
@@ -1567,6 +1823,7 @@ function gainXP(n){
     G.player.maxHp += 8;
     G.player.hp = Math.min(G.player.maxHp, G.player.hp + 8);
   }
+  checkAchievements();
   if (G.pendingLevels > 0 && state === 'playing') openLevelUp();
 }
 
@@ -1771,6 +2028,7 @@ function damagePlayer(raw){
   if (p.invuln>0 || G.items.barrier>0 || state!=='playing') return;
   var dmg = Math.max(1, raw * G.stats.defMul); /* defense choice: -12% per pick, multiplicative */
   p.hp -= dmg;
+  G.stageDamage = true;
   p.invuln = 0.95;
   G.shake = Math.max(G.shake, 7);
   G.flash = 0.35; G.flashColor = '255,40,80';
@@ -1782,6 +2040,7 @@ function damagePlayer(raw){
   updateHUD();
 }
 function killEnemy(e, byPizza){
+  achStats.kills++;
   /* combo */
   G.combo++; G.comboT=3.0;
   if(G.combo>G.maxCombo) G.maxCombo=G.combo;
@@ -1816,9 +2075,12 @@ function killEnemy(e, byPizza){
     G.kills++;
     if(G.kills>=G.quota && !G.boss) spawnBoss();
   }
+  checkAchievements();
 }
 function killBoss(){
   var b = G.boss;
+  achStats.bossKills++;
+  if (!G.stageDamage) achStats.noDamage = 1;
   var bonus = addScore(b.score);
   explode(b.x, b.y, 90, b.kind==='police'?215:315, true);
   explode(b.x, b.y, 50, 55, true);
@@ -1835,9 +2097,11 @@ function killBoss(){
   banner('🎉 STAGE ' + G.stage + ' CLEAR! 🎉<small>ボーナス +' + bonus.toLocaleString() + '点</small>', 2100);
   sfx('clear');
   updateHUD();
+  checkAchievements();
 }
 function applyItem(d){
   var it = G.items;
+  achStats.items++;
   sfx('pickup');
   explode(d.x, d.y, 14, 120);
   if (d.id==='leaf'){ it.way=Math.min(5,it.way+1); toast('🌿 リーフ！ 煙 '+it.way+'WAY'); }
@@ -1870,6 +2134,7 @@ function applyItem(d){
     }
   }
   updateHUD();
+  checkAchievements();
 }
 
 /* ---------------- special abilities: auto-fire logic ---------------- */
@@ -2167,6 +2432,8 @@ function update(dt){
     G.clearTimer -= dt;
     if (G.clearTimer<=0){
       G.stage++; G.kills = 0; G.quota = quotaFor(G.stage);
+      G.stageDamage = false;
+      checkAchievements();
       G.phase = 'wave'; G.spawnT = 0.8; G.rushT = Math.max(G.rushT, 14);
       banner('STAGE ' + G.stage + '<small>' + stageFlavor(G.stage) + '</small>', 1500);
       updateHUD();
@@ -2994,6 +3261,9 @@ $('retryBtn').addEventListener('click', startGame);
 $('resumeBtn').addEventListener('click', resumeGame);
 $('pauseBtn').addEventListener('click', function(){ reviveAudio(true, true); pauseGame(); });
 $('pauseTitleBtn').addEventListener('click', toTitle);
+$('titleAchBtn').addEventListener('click', function(){ reviveAudio(true, true); openAchievements('title'); });
+$('pauseAchBtn').addEventListener('click', function(){ reviveAudio(true, true); openAchievements('pause'); });
+$('achCloseBtn').addEventListener('click', function(){ reviveAudio(true, true); closeAchievements(); });
 $('overTitleBtn').addEventListener('click', toTitle);
 $('soundBtn').addEventListener('click', function(){ setSound(!soundOn); });
 ['titleResetBtn','pauseResetBtn','overResetBtn'].forEach(function(id){
