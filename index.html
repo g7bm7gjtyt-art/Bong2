@@ -135,6 +135,21 @@
   .lvNote { background:rgba(55,230,255,.12); border:1.5px solid rgba(55,230,255,.5); border-radius:14px; padding:11px 13px; font-size:13px; line-height:1.65; margin-top:8px; }
   .lvNote b { color:#37e6ff; }
 
+  /* difficulty selector (title) */
+  #diffRow { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-bottom:8px; }
+  .diffBtn {
+    min-height:56px; border-radius:16px; cursor:pointer; font-family:inherit; color:#fff;
+    background:rgba(255,255,255,.10); border:2px solid rgba(255,255,255,.45);
+    font-size:13px; font-weight:800; line-height:1.25; padding:6px 2px;
+  }
+  .diffBtn .dic { display:block; font-size:20px; }
+  .diffBtn.sel {
+    background:linear-gradient(120deg,#7dff6a,#37e6ff,#ff6bd5); color:#2b0f54;
+    border-color:#ffe66d; box-shadow:0 0 0 2px rgba(255,230,109,.55), 0 6px 16px rgba(0,0,0,.45);
+  }
+  .diffBtn:active { transform:scale(.96); }
+  #diffDesc { text-align:center; font-size:12.5px; font-weight:700; color:#ffe9a8; min-height:18px; margin-bottom:10px; text-shadow:0 1px 4px #000; }
+
   /* level up */
   #levelupOverlay { justify-content:center; background:rgba(18,4,42,.66); }
   #lvHead { text-align:center; padding:18px 16px 4px; }
@@ -259,12 +274,19 @@
         <div class="itemCard"><span class="ic">🍬</span><b>経験値の飴</b><br>ピンク1・青5・金10。近くで吸い寄せ、磁石で遠くからも</div>
         <div class="itemCard"><span class="ic">💥</span><b>コンボ</b><br>連続撃破でスコアUP、コンボがたまると連鎖爆発！</div>
       </div>
-      <div class="secTitle">🏆 ハイスコア ランキング TOP10 🏆</div>
+      <div class="secTitle" id="titleRankTitle">🏆 ハイスコア ランキング TOP10 🏆</div>
       <div class="rankList" id="titleRanking"></div>
       <button class="resetBtn" id="titleResetBtn">🗑️ ハイスコアをリセット</button>
       <p class="howto" style="margin-top:16px">💻 PCは矢印キー・WASD・マウスでもOK ／ P・Escでポーズ</p>
     </div>
     <div class="footBtn">
+      <div id="diffRow" role="group" aria-label="難易度">
+        <button class="diffBtn" data-diff="easy" aria-pressed="false"><span class="dic">🌱</span>Easy</button>
+        <button class="diffBtn" data-diff="normal" aria-pressed="false"><span class="dic">💨</span>Normal</button>
+        <button class="diffBtn" data-diff="hard" aria-pressed="false"><span class="dic">🔥</span>Hard</button>
+        <button class="diffBtn" data-diff="nightmare" aria-pressed="false"><span class="dic">💀</span>Nightmare</button>
+      </div>
+      <div id="diffDesc"></div>
       <button class="bigBtn" id="startBtn">▶ スタート</button>
     </div>
   </div>
@@ -283,7 +305,7 @@
     <div class="sheet">
       <div class="panelTitle">⏸️ ポーズ中</div>
       <div class="statList" id="pauseStats"></div>
-      <div class="secTitle">🏆 ハイスコア ランキング TOP10 🏆</div>
+      <div class="secTitle" id="pauseRankTitle">🏆 ハイスコア ランキング TOP10 🏆</div>
       <div class="rankList" id="pauseRanking"></div>
       <button class="resetBtn" id="pauseResetBtn">🗑️ ハイスコアをリセット</button>
     </div>
@@ -301,7 +323,7 @@
       <p class="howto">ボングくんは煙の中に消えていった…<br>でもレベルアップの分だけ、前より遠くへ行けたはず！</p>
       <div class="resultBig" id="resultBox"></div>
       <div class="rankIn" id="rankInLine"></div>
-      <div class="secTitle">🏆 ハイスコア ランキング TOP10 🏆</div>
+      <div class="secTitle" id="overRankTitle">🏆 ハイスコア ランキング TOP10 🏆</div>
       <div class="rankList" id="overRanking"></div>
       <button class="resetBtn" id="overResetBtn">🗑️ ハイスコアをリセット</button>
       <div class="statList" id="overStats"></div>
@@ -334,52 +356,135 @@ resize();
 var memStore = {};
 function storeGet(k){ try { var v = localStorage.getItem(k); return v===null? (memStore[k]||null) : v; } catch(e){ return memStore[k]||null; } }
 function storeSet(k,v){ memStore[k]=v; try { localStorage.setItem(k,v); } catch(e){} }
-var best = { score: parseInt(storeGet('bong2_best_score')||'0',10)||0,
-             stage: parseInt(storeGet('bong2_best_stage')||'0',10)||0,
-             level: parseInt(storeGet('bong2_best_level')||'0',10)||0 };
-/* high-score ranking: top 10 {score, stage, level, date(ISO|null), id} */
-var ranking = [];
-(function loadRanking(){
-  try {
-    var raw = storeGet('bong2_ranking_v1');
-    if (raw) {
-      var arr = JSON.parse(raw);
-      if (Array.isArray(arr)) ranking = arr.filter(function(r){ return r && typeof r.score==='number'; });
-    }
-  } catch(e){ ranking = []; }
-  if (!ranking.length && best.score > 0) {
-    /* migrate the old single best record */
-    ranking = [{ score:best.score, stage:best.stage||1, level:best.level||1, date:null, id:'legacy' }];
-    saveRanking();
+/* ---------------- difficulty modes ----------------
+   Normal is exactly the previous balance (every multiplier 1).
+   Easy softens enemy HP / count / bullets / damage; Hard and Nightmare
+   raise them, and the score multiplier compensates. */
+var DIFFS = {
+  easy:      { id:'easy',      label:'Easy',      icon:'🌱',
+               hp:0.62, dmg:0.62, spawn:0.68, fire:0.72, bulletSpeed:0.88, bulletCount:0.75,
+               enemySpeed:0.90, bossHp:0.62, score:0.7, hardType:0.6, typeShift:-1, bpmAdd:-8,
+               tripleStage:12, spinnerStage:20, burstStage:22, spiralStage:16, eliteStage:16, summonExtraStage:99 },
+  normal:    { id:'normal',    label:'Normal',    icon:'💨',
+               hp:1, dmg:1, spawn:1, fire:1, bulletSpeed:1, bulletCount:1,
+               enemySpeed:1, bossHp:1, score:1, hardType:1, typeShift:0, bpmAdd:0,
+               tripleStage:8, spinnerStage:14, burstStage:16, spiralStage:11, eliteStage:12, summonExtraStage:14 },
+  hard:      { id:'hard',      label:'Hard',      icon:'🔥',
+               hp:1.45, dmg:1.35, spawn:1.35, fire:1.30, bulletSpeed:1.12, bulletCount:1.25,
+               enemySpeed:1.07, bossHp:1.5, score:1.6, hardType:1.35, typeShift:1, bpmAdd:6,
+               tripleStage:6, spinnerStage:10, burstStage:12, spiralStage:8, eliteStage:10, summonExtraStage:10 },
+  nightmare: { id:'nightmare', label:'Nightmare', icon:'💀',
+               hp:2.1, dmg:1.75, spawn:1.75, fire:1.65, bulletSpeed:1.25, bulletCount:1.5,
+               enemySpeed:1.15, bossHp:2.3, score:2.5, hardType:1.7, typeShift:2, bpmAdd:12,
+               tripleStage:4, spinnerStage:7, burstStage:9, spiralStage:6, eliteStage:8, summonExtraStage:1 }
+};
+var DIFF_IDS = ['easy','normal','hard','nightmare'];
+var selectedDiff = storeGet('bong2_diff');
+if (!DIFFS[selectedDiff]) selectedDiff = 'normal';
+function diff(){ return (typeof G !== 'undefined' && G && G.diff) ? G.diff : DIFFS[selectedDiff]; }
+function addScore(n){ var v = Math.round(n * diff().score); G.score += v; return v; }
+function scaledCount(n){ return Math.max(2, Math.round(n * diff().spawn)); }
+function diffDescText(d){
+  return d.icon + ' ' + d.label + '：敵HP×' + d.hp + '／出現×' + d.spawn +
+    '／被ダメージ×' + d.dmg + '／スコア×' + d.score;
+}
+function renderDiffUI(){
+  var btns = document.querySelectorAll('.diffBtn');
+  for (var i=0;i<btns.length;i++){
+    var on = btns[i].getAttribute('data-diff') === selectedDiff;
+    btns[i].classList.toggle('sel', on);
+    btns[i].setAttribute('aria-pressed', on ? 'true' : 'false');
   }
-  ranking.sort(function(a,b){ return b.score-a.score; });
-  ranking = ranking.slice(0,10);
+  var dd = document.getElementById('diffDesc');
+  if (dd) dd.textContent = diffDescText(DIFFS[selectedDiff]);
+}
+
+/* ---------------- best records & ranking (per difficulty) ---------------- */
+var bests = {}, rankings = {};
+DIFF_IDS.forEach(function(id){ bests[id] = { score:0, stage:0, level:0 }; rankings[id] = []; });
+function saveRankings(){ storeSet('bong2_ranking_v2', JSON.stringify(rankings)); }
+function saveBests(){ storeSet('bong2_best_v2', JSON.stringify(bests)); }
+(function loadRecords(){
+  var loaded = false;
+  try {
+    var rawR = storeGet('bong2_ranking_v2'), rawB = storeGet('bong2_best_v2');
+    if (rawR) {
+      var obj = JSON.parse(rawR);
+      DIFF_IDS.forEach(function(id){
+        if (obj && Array.isArray(obj[id]))
+          rankings[id] = obj[id].filter(function(r){ return r && typeof r.score === 'number'; })
+            .map(function(r){ r.mode = id; return r; });
+      });
+      loaded = true;
+    }
+    if (rawB) {
+      var ob = JSON.parse(rawB);
+      DIFF_IDS.forEach(function(id){
+        if (ob && ob[id]) bests[id] = { score:ob[id].score|0, stage:ob[id].stage|0, level:ob[id].level|0 };
+      });
+    }
+  } catch(e){}
+  if (!loaded) {
+    /* migrate the pre-difficulty records into Normal */
+    var oldBest = { score: parseInt(storeGet('bong2_best_score')||'0',10)||0,
+                    stage: parseInt(storeGet('bong2_best_stage')||'0',10)||0,
+                    level: parseInt(storeGet('bong2_best_level')||'0',10)||0 };
+    bests.normal = oldBest;
+    try {
+      var raw = storeGet('bong2_ranking_v1');
+      if (raw) {
+        var arr = JSON.parse(raw);
+        if (Array.isArray(arr))
+          rankings.normal = arr.filter(function(r){ return r && typeof r.score === 'number'; })
+            .map(function(r){ r.mode = 'normal'; return r; });
+      }
+    } catch(e){ rankings.normal = []; }
+    if (!rankings.normal.length && oldBest.score > 0)
+      rankings.normal = [{ score:oldBest.score, stage:oldBest.stage||1, level:oldBest.level||1,
+                           date:null, id:'legacy', mode:'normal' }];
+    saveRankings(); saveBests();
+  }
+  DIFF_IDS.forEach(function(id){
+    rankings[id].sort(function(a,b){ return b.score - a.score; });
+    rankings[id] = rankings[id].slice(0,10);
+  });
 })();
-function saveRanking(){ storeSet('bong2_ranking_v1', JSON.stringify(ranking)); }
 function fmtDate(iso){
   if (!iso) return '以前の記録';
   var d = new Date(iso);
   if (isNaN(d.getTime())) return '';
   return d.getFullYear() + '/' + ('0'+(d.getMonth()+1)).slice(-2) + '/' + ('0'+d.getDate()).slice(-2);
 }
-function rankingHTML(highlightId){
-  if (!ranking.length) return '<div class="rankEmpty">まだ記録がないよ。最初の記録を作ろう！</div>';
+function rankTitleText(modeId){
+  return '🏆 ハイスコア（' + DIFFS[modeId].icon + ' ' + DIFFS[modeId].label + '）TOP10 🏆';
+}
+function rankingHTML(modeId, highlightId){
+  var list = rankings[modeId] || [];
+  if (!list.length) return '<div class="rankEmpty">まだ記録がないよ。最初の記録を作ろう！</div>';
   var medals = ['🥇','🥈','🥉'];
-  return ranking.map(function(r,i){
+  return list.map(function(r,i){
     return '<div class="rankRow' + (highlightId && r.id===highlightId ? ' me' : '') + '">' +
       '<span class="rk">' + (medals[i] || (i+1)+'位') + '</span>' +
       '<span class="sc">' + r.score.toLocaleString() + '点</span>' +
-      '<span class="meta">STAGE ' + r.stage + ' ／ Lv' + r.level + '</span>' +
+      '<span class="meta">' + DIFFS[modeId].label + '・STAGE ' + r.stage + ' ／ Lv' + r.level + '</span>' +
       '<span class="dt">' + fmtDate(r.date) + '</span></div>';
   }).join('');
 }
 function renderTitleRanking(){
+  var t = document.getElementById('titleRankTitle');
+  if (t) t.textContent = rankTitleText(selectedDiff);
   var el = document.getElementById('titleRanking');
-  if (el) el.innerHTML = rankingHTML(null);
+  if (el) el.innerHTML = rankingHTML(selectedDiff, null);
+  updateBestLine();
   updateResetButtons();
 }
-/* high-score reset: in-page two-tap confirmation (first tap asks, second erases) */
+/* high-score reset: in-page two-tap confirmation (first tap asks, second
+   erases). Only the mode shown on that screen is erased. */
 var resetArmedBtn = null, resetArmTimer = null;
+function resetBtnMode(btnId){
+  if (btnId === 'titleResetBtn') return selectedDiff;
+  return (typeof G !== 'undefined' && G && G.diffId) ? G.diffId : selectedDiff;
+}
 function disarmReset(){
   if (resetArmedBtn) resetArmedBtn.classList.remove('armed');
   resetArmedBtn = null;
@@ -387,122 +492,205 @@ function disarmReset(){
   updateResetButtons();
 }
 function updateResetButtons(){
-  var has = ranking.length > 0 || best.score > 0;
   ['titleResetBtn','pauseResetBtn','overResetBtn'].forEach(function(id){
     var b = document.getElementById(id);
     if (!b || b === resetArmedBtn) return;
+    var mode = resetBtnMode(id);
+    var has = rankings[mode].length > 0 || bests[mode].score > 0;
     b.disabled = !has;
-    b.textContent = has ? '🗑️ ハイスコアをリセット' : 'ハイスコアはまだないよ';
+    b.textContent = has ? '🗑️ ' + DIFFS[mode].label + ' のハイスコアをリセット'
+                        : DIFFS[mode].label + ' のハイスコアはまだないよ';
   });
 }
 function onResetTap(btn){
+  var mode = resetBtnMode(btn.id);
   if (resetArmedBtn !== btn) {
     disarmReset();
     resetArmedBtn = btn;
     btn.classList.add('armed');
-    btn.textContent = '⚠️ 本当に消す？ もう一度押すと全部消えるよ';
+    btn.textContent = '⚠️ 本当に消す？ もう一度押すと ' + DIFFS[mode].label + ' の記録が全部消えるよ';
     resetArmTimer = setTimeout(disarmReset, 4000);
     return;
   }
   clearTimeout(resetArmTimer);
   resetArmedBtn = null;
   btn.classList.remove('armed');
-  ranking = [];
-  best = { score:0, stage:0, level:0 };
-  saveRanking();
-  storeSet('bong2_best_score', '0');
-  storeSet('bong2_best_stage', '0');
-  storeSet('bong2_best_level', '0');
+  rankings[mode] = [];
+  bests[mode] = { score:0, stage:0, level:0 };
+  saveRankings(); saveBests();
+  if (mode === 'normal') {
+    storeSet('bong2_ranking_v1', '[]');
+    storeSet('bong2_best_score', '0');
+    storeSet('bong2_best_stage', '0');
+    storeSet('bong2_best_level', '0');
+  }
   renderTitleRanking();
-  var pr = document.getElementById('pauseRanking'); if (pr) pr.innerHTML = rankingHTML(null);
-  var orr = document.getElementById('overRanking'); if (orr) orr.innerHTML = rankingHTML(null);
+  var pr = document.getElementById('pauseRanking');
+  if (pr) pr.innerHTML = rankingHTML(resetBtnMode('pauseResetBtn'), null);
+  var orr = document.getElementById('overRanking');
+  if (orr) orr.innerHTML = rankingHTML(resetBtnMode('overResetBtn'), null);
   var ri = document.getElementById('rankInLine'); if (ri) ri.textContent = '';
-  updateBestLine();
   updateResetButtons();
-  toast('🗑️ ハイスコアを消したよ');
+  toast('🗑️ ' + DIFFS[mode].label + ' のハイスコアを消したよ');
 }
 
-/* ---------------- audio ---------------- */
+/* ---------------- audio ----------------
+   Pause strategy (the fix for "sound gone after pause"): pausing NEVER
+   touches the AudioContext or any gain. The BGM scheduler simply stops
+   queueing new notes while paused (notes already queued, <0.25s, play
+   out), so there is no gain automation that can get stuck near zero and
+   no suspended context to revive. Resuming runs synchronously inside the
+   tap gesture: gains are reset by direct value assignment (after
+   cancelScheduledValues), the context is resumed if iOS interrupted it,
+   and the scheduler restarts and schedules immediately. If resume()
+   still fails, the next tap anywhere rebuilds the whole context inside
+   that gesture. The watchdog never rebuilds outside a gesture (a context
+   created there starts suspended on iOS and may never start). */
 var AC = null, masterGain = null, musicGain = null, sfxGain = null;
 var soundOn = true, musicTimer = null, beat = 0, nextNoteTime = 0;
-var lastResumeTry = -10000, lastSchedTick = 0, lastWatchdog = 0, audioRecoverTries = 0;
+var lastSchedTick = 0, lastWatchdog = 0, audioRecoverTries = 0;
+var audioNeedsGesture = false, audioCheckTimer = null, audioToastShown = false;
+var MUSIC_LEVEL = 0.34;
 function syncSoundUI(){
   document.getElementById('soundBtn').textContent = soundOn ? '🔊' : '🔇';
   document.getElementById('pauseSoundBtn').textContent = soundOn ? '🔊 音：オン' : '🔇 音：オフ';
 }
+function setGainDirect(param, v){
+  if (!AC || !param) return;
+  try { param.cancelScheduledValues(AC.currentTime); } catch(e){}
+  try { param.value = v; } catch(e){}
+}
+function applyGainLevels(){
+  if (!AC) return;
+  setGainDirect(masterGain && masterGain.gain, soundOn ? 1 : 0);
+  setGainDirect(musicGain && musicGain.gain, MUSIC_LEVEL);
+  setGainDirect(sfxGain && sfxGain.gain, 0.9);
+}
 function initAudio(){
-  if (AC) return;
+  if (AC && AC.state !== 'closed') return true;
   try {
     try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch(e){}
     AC = new (window.AudioContext || window.webkitAudioContext)();
-    masterGain = AC.createGain(); masterGain.gain.value = soundOn ? 1 : 0;
-    masterGain.connect(AC.destination);
-    musicGain = AC.createGain(); musicGain.gain.value = 0.34; musicGain.connect(masterGain);
-    sfxGain = AC.createGain(); sfxGain.gain.value = 0.9; sfxGain.connect(masterGain);
+    masterGain = AC.createGain(); masterGain.connect(AC.destination);
+    musicGain = AC.createGain(); musicGain.connect(masterGain);
+    sfxGain = AC.createGain(); sfxGain.connect(masterGain);
+    applyGainLevels();
     nextNoteTime = AC.currentTime + 0.06; beat = 0;
+    lastShootSfx = 0; /* new context clock starts at 0: reset SFX throttle */
+    try {
+      AC.onstatechange = function(){
+        if (AC && AC.state !== 'running' && soundOn &&
+            (typeof state !== 'undefined') && (state === 'playing' || state === 'levelup'))
+          audioNeedsGesture = true;
+      };
+    } catch(e){}
     if (musicTimer) clearInterval(musicTimer);
     musicTimer = setInterval(scheduleMusic, 90);
     lastSchedTick = performance.now();
-  } catch(e){ AC = null; }
+    return true;
+  } catch(e){ AC = null; masterGain = musicGain = sfxGain = null; return false; }
 }
-/* Resume the context (iOS 'interrupted' / 'suspended') — throttled so
-   repeated taps do not spam resume() calls. */
-function ensureAudio(force){
-  initAudio();
+/* Classic iOS unlock: play one silent sample inside the gesture. */
+function unlockTick(){
   if (!AC) return;
-  if (AC.state !== 'running') {
-    var now = performance.now();
-    if (force || now - lastResumeTry > 400) {
-      lastResumeTry = now;
-      try {
-        var pr = AC.resume();
-        if (pr && pr.catch) pr.catch(function(){});
-      } catch(e){}
-    }
-  }
+  try {
+    var buf = AC.createBuffer(1, 1, AC.sampleRate || 44100);
+    var src = AC.createBufferSource();
+    src.buffer = buf; src.connect(AC.destination); src.start(0);
+  } catch(e){}
 }
-/* Restart the BGM scheduler from "now" so no stale beat time survives a
-   pause / backgrounding / sound toggle (a stale nextNoteTime would make the
-   scheduler burst-schedule every missed note at once and kill the audio). */
+/* Restart the BGM scheduler from "now" (a stale nextNoteTime would make it
+   burst-schedule every missed note at once) and schedule one tick right
+   away, synchronously, so music is queued within the tap gesture. */
 function restartMusicScheduler(){
   if (!AC) return;
   if (musicTimer) clearInterval(musicTimer);
   nextNoteTime = AC.currentTime + 0.06;
   lastSchedTick = performance.now();
   musicTimer = setInterval(scheduleMusic, 90);
+  scheduleMusic();
 }
-function setMusicLevel(v){
-  if (AC && musicGain) {
-    try { musicGain.gain.setTargetAtTime(v, AC.currentTime, 0.03); }
-    catch(e){ musicGain.gain.value = v; }
-  }
+function scheduleAudioCheck(){
+  clearTimeout(audioCheckTimer);
+  audioCheckTimer = setTimeout(function(){
+    if (!soundOn || !AC) return;
+    if (AC.state === 'running') { audioNeedsGesture = false; audioRecoverTries = 0; return; }
+    /* resume() did not take: next tap rebuilds the context in-gesture */
+    audioNeedsGesture = true;
+    if ((typeof state !== 'undefined') && state === 'playing' && !audioToastShown) {
+      audioToastShown = true;
+      toast('🔊 音が出ない時は画面をタップしてね');
+    }
+  }, 450);
 }
-/* Last resort when resume() stays stuck in 'interrupted': rebuild the whole
-   context and reconnect the gains. */
-function rebuildAudio(){
+/* Last resort, gesture-only: throw the stuck context away and build a
+   fresh one while the user activation is still live. */
+function rebuildAudioInGesture(){
   var old = AC;
   AC = null; masterGain = musicGain = sfxGain = null;
   if (musicTimer) { clearInterval(musicTimer); musicTimer = null; }
   if (old && old.close) { try { old.close(); } catch(e){} }
-  initAudio();
-  ensureAudio();
+  audioNeedsGesture = false;
+  if (!initAudio()) { audioNeedsGesture = true; return false; }
+  applyGainLevels();
+  if (AC.state !== 'running') {
+    try { var pr = AC.resume(); if (pr && pr.catch) pr.catch(function(){}); } catch(e){}
+    unlockTick();
+    scheduleAudioCheck();
+  }
   restartMusicScheduler();
-  syncSoundUI();
+  return true;
 }
-/* Watchdog: while playing with sound on, if the context is not running or
-   the scheduler tick has stalled, recover (resume + scheduler restart,
-   then a full rebuild if that keeps failing). */
+/* Bring the sound back. fromGesture=true must be called synchronously
+   inside a tap/click/key handler. */
+function reviveAudio(fromGesture){
+  if (!soundOn) return false;
+  if (!AC) {
+    if (!fromGesture) { audioNeedsGesture = true; return false; }
+    if (!initAudio()) return false;
+  }
+  applyGainLevels();
+  if (AC.state === 'running') {
+    audioNeedsGesture = false; audioRecoverTries = 0;
+    restartMusicScheduler();
+    return true;
+  }
+  /* context is 'suspended' / 'interrupted' (iOS) */
+  if (fromGesture && audioNeedsGesture) return rebuildAudioInGesture();
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch(e){}
+  try {
+    var pr = AC.resume();
+    if (pr && pr.then) pr.then(function(){
+      if (AC && AC.state === 'running' && soundOn) {
+        audioNeedsGesture = false; audioRecoverTries = 0;
+        applyGainLevels();
+        restartMusicScheduler();
+      }
+    }, function(){ audioNeedsGesture = true; });
+  } catch(e){ audioNeedsGesture = true; }
+  if (fromGesture) unlockTick();
+  restartMusicScheduler(); /* no-op scheduling until running; keeps times fresh */
+  scheduleAudioCheck();
+  return true;
+}
+function ensureAudio(fromGesture){ return reviveAudio(!!fromGesture); }
+/* Watchdog: while playing with sound on, if the context died or the
+   scheduler stalled, try a plain resume. Rebuilding is left to the next
+   tap (see reviveAudio), never done from here. */
 function audioWatchdog(){
-  if (!soundOn || !AC) return;
+  if (!soundOn) return;
+  if (typeof state === 'undefined') return;
   if (state !== 'playing' && state !== 'levelup') return;
   var now = performance.now();
   if (now - lastWatchdog < 700) return;
   lastWatchdog = now;
+  if (!AC) { audioNeedsGesture = true; return; }
   var stalled = now - lastSchedTick > 700;
   if (AC.state === 'running' && !stalled) { audioRecoverTries = 0; return; }
+  if (AC.state === 'running' && stalled) { restartMusicScheduler(); return; }
   audioRecoverTries++;
-  if (audioRecoverTries >= 3) { audioRecoverTries = 0; rebuildAudio(); }
-  else { ensureAudio(true); restartMusicScheduler(); }
+  if (audioRecoverTries >= 2) audioNeedsGesture = true;
+  reviveAudio(false);
 }
 /* ---- chiptune engine: square-wave arp lead + pulse bass + noise drums ---- */
 function mf(m){ return 440 * Math.pow(2, (m-69)/12); }
@@ -551,13 +739,18 @@ function musicNoise(t, dur, vol, freq, type){
 function scheduleMusic(){
   lastSchedTick = performance.now();
   if (!AC || !soundOn) return;
-  if (AC.state !== 'running') { ensureAudio(); return; }
-  if (state !== 'playing' && state !== 'levelup') { nextNoteTime = Math.max(nextNoteTime, AC.currentTime + 0.06); return; }
+  /* paused / title / interrupted: queue nothing, just keep the next-note
+     time glued to "now" so resuming never burst-schedules missed beats.
+     The context and gains are left completely alone. */
+  if (AC.state !== 'running' || (state !== 'playing' && state !== 'levelup')) {
+    nextNoteTime = AC.currentTime + 0.06;
+    return;
+  }
   /* skip missed beats instead of burst-scheduling them all at once */
   if (nextNoteTime < AC.currentTime - 0.25) nextNoteTime = AC.currentTime + 0.06;
   var stage = G ? G.stage : 1;
   var boss = !!(G && G.boss);
-  var bpm = 132 + Math.min(38, (stage-1)*1.6) + (boss ? 12 : 0); /* tempo creeps up stage by stage */
+  var bpm = 132 + Math.min(38, (stage-1)*1.6) + (boss ? 12 : 0) + diff().bpmAdd; /* tempo creeps up stage by stage */
   var spb = 60 / bpm / 4;                          /* 16th notes: piko-piko! */
   var schedGuard = 0;
   while (nextNoteTime < AC.currentTime + 0.22 && schedGuard++ < 64) {
@@ -585,7 +778,7 @@ function scheduleMusic(){
 }
 var lastShootSfx = 0;
 function sfx(name){
-  if (!AC || !soundOn || AC.state !== 'running') return; /* drop, never queue stale sounds */
+  if (!AC || !soundOn || AC.state !== 'running') { if (soundOn && state === 'playing') audioNeedsGesture = true; return; } /* drop, never queue stale sounds */
   var t = AC.currentTime;
   if (name==='shoot'){ if (t-lastShootSfx < 0.08) return; lastShootSfx=t; tone(980+Math.random()*240, t, 0.06, 'square', 0.028, sfxGain, 420); }
   else if (name==='hit'){ if (t-lastShootSfx < 0.03) return; noiseHit(t, 0.04, 0.05, 1400); }
@@ -617,22 +810,15 @@ function speakMunchies(){
 }
 function setSound(on){
   soundOn = on;
-  if (masterGain) masterGain.gain.value = on ? 1 : 0;
+  applyGainLevels(); /* direct value assignment, no automation to get stuck */
   syncSoundUI();
-  if (on) {
-    ensureAudio(true);
-    if (state === 'playing' || state === 'levelup') setMusicLevel(0.34);
-    restartMusicScheduler();
-  }
+  if (on) reviveAudio(true); /* called from the sound button tap */
 }
 function onReturnToPage(){
-  if (!soundOn) { syncSoundUI(); return; }
-  ensureAudio();
-  if (state === 'playing' || state === 'levelup') {
-    setMusicLevel(0.34);
-    restartMusicScheduler();
-  }
   syncSoundUI();
+  if (!soundOn || !AC) return;
+  applyGainLevels();
+  if (state === 'playing' || state === 'levelup') reviveAudio(false);
 }
 document.addEventListener('visibilitychange', function(){
   if (document.hidden) { if (state==='playing') pauseGame(); }
@@ -648,6 +834,7 @@ var uid = 1;
 
 function newGame(){
   return {
+    diff:DIFFS[selectedDiff], diffId:selectedDiff,
     time:0, score:0, stage:1, kills:0, quota:quotaFor(1), phase:'wave', clearTimer:0,
     level:1, xp:0, xpNext:xpNeed(1), pendingLevels:0,
     player:{ x:W/2, y:H-130, tx:W/2, ty:H-130, r:17, hp:100, maxHp:100, invuln:0, fireCd:0, tilt:0 },
@@ -663,13 +850,13 @@ function newGame(){
 /* Difficulty curve: every stage is a little harder than the last — no cliff.
    Enemy HP x1.13/stage, damage and density creep up the same way (sim-checked
    at stages 1/5/10/15/20/30 against an assumed build). */
-function quotaFor(s){ return Math.round(14 + s*5 + s*s*0.06); }
+function quotaFor(s){ return Math.max(8, Math.round((14 + s*5 + s*s*0.06) * diff().spawn)); }
 function xpNeed(lv){ return Math.round(12 + (lv-1)*10 + Math.pow(lv-1,1.65)*2.4); }
 function hpMul(s){ return Math.pow(1.105, s-1) * (1 + (s-1)*0.03); }
 function dmgMul(s){ return 1 + (s-1)*0.065 + Math.pow(s-1,1.35)*0.010; }
-function spawnInterval(s){ return 0.40 + 0.80*Math.exp(-(s-1)*0.13); }
-function formationChance(s){ return Math.min(0.72, 0.06 + s*0.040); }
-function maxConcurrent(s){ return Math.min(78, Math.round(20 + s*2.4)); }
+function spawnInterval(s){ return (0.40 + 0.80*Math.exp(-(s-1)*0.13)) / diff().spawn; }
+function formationChance(s){ return Math.min(0.85, Math.max(0.03, (0.06 + s*0.040) * diff().spawn)); }
+function maxConcurrent(s){ return Math.min(120, Math.round(Math.min(78, 20 + s*2.4) * diff().spawn)); }
 function clamp(v,a,b){ return v<a?a:(v>b?b:v); }
 function rand(a,b){ return a + Math.random()*(b-a); }
 function dist2(ax,ay,bx,by){ var dx=ax-bx, dy=ay-by; return dx*dx+dy*dy; }
@@ -693,11 +880,12 @@ function toast(msg){
   toastTimer = setTimeout(function(){ t.classList.remove('show'); }, 1500);
 }
 function updateBestLine(){
-  $('bestLine').textContent = best.score>0
-    ? '🏆 ベスト ' + best.score.toLocaleString() + '点 ／ STAGE ' + best.stage + ' ／ Lv' + best.level
+  var b = bests[selectedDiff];
+  $('bestLine').textContent = b.score>0
+    ? '🏆 ' + DIFFS[selectedDiff].label + ' ベスト ' + b.score.toLocaleString() + '点 ／ STAGE ' + b.stage + ' ／ Lv' + b.level
     : '';
 }
-updateBestLine();
+renderDiffUI();
 renderTitleRanking();
 
 function updateHUD(){
@@ -727,6 +915,7 @@ function statsHTML(){
   function head(t){ return '<div class="statHead">'+t+'</div>'; }
   function left(sec){ return sec>0 ? '残り'+Math.ceil(sec)+'秒' : 'なし'; }
   return head('📊 ステータス') +
+    row('🎚️ 難易度', G.diff.icon + ' ' + G.diff.label + '（スコア×' + G.diff.score + '）') +
     row('🏁 ステージ', 'STAGE ' + G.stage) +
     row('🏆 スコア', G.score.toLocaleString() + '点') +
     row('⭐ レベル', 'Lv' + G.level + '（EXP ' + G.xp + ' / ' + G.xpNext + '）') +
@@ -751,16 +940,17 @@ function statsHTML(){
 
 /* ---------------- flow ---------------- */
 function startGame(){
-  ensureAudio(true);
+  reviveAudio(true); /* synchronously inside the start tap */
+  audioToastShown = false;
+  G = null; /* so quotaFor() reads the selected difficulty */
   G = newGame();
   state = 'playing';
-  setMusicLevel(0.34);
   restartMusicScheduler();
   syncSoundUI();
   showOverlay(null);
   $('hud').style.display = 'block';
   $('hint').classList.add('show');
-  banner('STAGE 1<small>モクモクいこう！</small>', 1500);
+  banner('STAGE 1<small>' + G.diff.icon + ' ' + G.diff.label + ' モードでモクモクいこう！</small>', 1500);
   updateHUD();
 }
 function toTitle(){
@@ -768,27 +958,31 @@ function toTitle(){
   state = 'title'; G = null;
   $('hud').style.display = 'none';
   $('hint').classList.remove('show');
-  updateBestLine();
+  renderDiffUI();
   renderTitleRanking();
   showOverlay('titleOverlay');
 }
 function pauseGame(){
   if (state !== 'playing') return;
   state = 'paused';
-  setMusicLevel(0.0001); /* BGM stops while paused */
+  /* Do NOT touch the AudioContext or any gain here: the scheduler stops
+     queueing notes while paused, which is all the silencing needed.
+     Ramping musicGain to ~0 is what used to leave the game silent. */
   disarmReset();
   $('pauseStats').innerHTML = statsHTML();
-  $('pauseRanking').innerHTML = rankingHTML(null);
+  $('pauseRankTitle').textContent = rankTitleText(G.diffId);
+  $('pauseRanking').innerHTML = rankingHTML(G.diffId, null);
   updateResetButtons();
   showOverlay('pauseOverlay');
 }
 function resumeGame(){
   if (state !== 'paused') return;
+  /* First, synchronously inside this tap: reset gains by direct value,
+     resume an interrupted context, restart + immediately schedule BGM.
+     (If resume() fails, the next tap rebuilds the context in-gesture.) */
+  reviveAudio(true);
   state = 'playing';
   showOverlay(null);
-  /* always bring the sound back: resume context + restart BGM scheduler */
-  ensureAudio(true);
-  setMusicLevel(0.34);
   restartMusicScheduler();
   syncSoundUI();
 }
@@ -796,29 +990,35 @@ function gameOver(){
   state = 'over';
   sfx('over');
   explode(G.player.x, G.player.y, 46, 280);
+  var mode = G.diffId, best = bests[mode], ranking = rankings[mode];
   var isRecord = G.score > best.score;
   if (G.score > best.score) best.score = G.score;
   if (G.stage > best.stage) best.stage = G.stage;
   if (G.level > best.level) best.level = G.level;
-  storeSet('bong2_best_score', String(best.score));
-  storeSet('bong2_best_stage', String(best.stage));
-  storeSet('bong2_best_level', String(best.level));
-  var entry = { score:G.score, stage:G.stage, level:G.level,
+  saveBests();
+  if (mode === 'normal') { /* keep the legacy keys in sync */
+    storeSet('bong2_best_score', String(best.score));
+    storeSet('bong2_best_stage', String(best.stage));
+    storeSet('bong2_best_level', String(best.level));
+  }
+  var entry = { score:G.score, stage:G.stage, level:G.level, mode:mode,
                 date:new Date().toISOString(), id:'r'+Date.now()+'-'+Math.floor(Math.random()*1e6) };
   ranking.push(entry);
   ranking.sort(function(a,b){ return b.score-a.score; });
   var rankIdx = ranking.indexOf(entry);
-  ranking = ranking.slice(0,10);
-  saveRanking();
+  rankings[mode] = ranking.slice(0,10);
+  saveRankings();
   var rankedIn = rankIdx >= 0 && rankIdx < 10;
-  $('rankInLine').textContent = rankedIn ? '🎉 ' + (rankIdx+1) + '位にランクイン！ 🎉' : '';
-  $('overRanking').innerHTML = rankingHTML(rankedIn ? entry.id : null);
+  $('rankInLine').textContent = rankedIn
+    ? '🎉 ' + DIFFS[mode].label + ' ' + (rankIdx+1) + '位にランクイン！ 🎉' : '';
+  $('overRankTitle').textContent = rankTitleText(mode);
+  $('overRanking').innerHTML = rankingHTML(mode, rankedIn ? entry.id : null);
   disarmReset();
   updateResetButtons();
   $('resultBox').innerHTML =
     (isRecord ? '<div class="newRecord">🎉 ハイスコア更新！</div>' : '') +
     'SCORE<br><span class="num">' + G.score.toLocaleString() + '</span><br>' +
-    '到達 STAGE ' + G.stage + ' ／ Lv' + G.level;
+    G.diff.icon + ' ' + G.diff.label + ' ／ 到達 STAGE ' + G.stage + ' ／ Lv' + G.level;
   $('overStats').innerHTML = statsHTML();
   setTimeout(function(){ if (state==='over') showOverlay('overOverlay'); }, 650);
 }
@@ -939,7 +1139,7 @@ function openLevelUp(){
   updateHUD();
 }
 function chooseUpgrade(u){
-  ensureAudio();
+  reviveAudio(true); /* inside the choice tap */
   u.apply();
   toast(u.icon + ' ' + u.name + '！');
   G.pendingLevels--;
@@ -966,9 +1166,9 @@ function gainXP(n){
 /* ---------------- spawning ---------------- */
 /* Smooth per-stage scaling (see hpMul/dmgMul) — stage 20 is ~13% tougher
    than 19, not double. */
-function enemyHP(base){ return base * hpMul(G.stage); }
-function enemyDmg(base){ return base * dmgMul(G.stage); }
-function enemySpeedMul(){ return 1 + Math.min(0.5,(G.stage-1)*0.018); }
+function enemyHP(base){ return base * hpMul(G.stage) * diff().hp; }
+function enemyDmg(base){ return base * dmgMul(G.stage) * diff().dmg; }
+function enemySpeedMul(){ return (1 + Math.min(0.5,(G.stage-1)*0.018)) * diff().enemySpeed; }
 function pickType(){
   var s=G.stage;
   /* [type, unlockStage, baseWeight, weightGrowthPerStage] — hard types
@@ -980,8 +1180,13 @@ function pickType(){
     ['sniper',7,4.5,0.5],['bomber',8,4.5,0.5],['spinner',9,4,0.5],
     ['elite',12,1.2,0.28]
   ];
-  var pool=table.filter(function(r){return s>=r[1];})
-    .map(function(r){ return [r[0], r[1], r[2] + Math.max(0,s-r[1])*r[3]]; });
+  var sEff = s + diff().typeShift;
+  var pool=table.filter(function(r){return sEff>=r[1];})
+    .map(function(r){
+      var w = r[2] + Math.max(0,sEff-r[1])*r[3];
+      w *= 1 + (diff().hardType-1) * Math.min(1, Math.max(0,(r[1]-1)/8));
+      return [r[0], r[1], w];
+    });
   var total=pool.reduce(function(a,r){return a+r[2];},0), roll=Math.random()*total;
   for(var i=0;i<pool.length;i++){ roll-=pool[i][2]; if(roll<=0) return pool[i][0]; }
   return 'basic';
@@ -1014,35 +1219,37 @@ function spawnFormation(){
   var cx=rand(80,W-80), i, n;
   var grow=Math.min(4, Math.floor(s/5)); /* formations widen a little every few stages */
   if(roll<0.30){ /* horizontal line */
-    n=4+Math.floor(Math.random()*3)+grow;
+    n=scaledCount(4+Math.floor(Math.random()*3)+grow);
     var lt=Math.random()<0.55?'swarm':(Math.random()<0.5?'basic':'zigzag');
     for(i=0;i<n;i++) spawnEnemy(lt, clamp(cx+(i-(n-1)/2)*46,26,W-26), -42-Math.abs(i-(n-1)/2)*10);
   } else if(roll<0.48){ /* V formation */
-    n=7;
-    for(i=0;i<n;i++){ var d=i-(n-1)/2; spawnEnemy(i===3&&s>=3?'dasher':'zigzag', clamp(cx+d*44,26,W-26), -42-Math.abs(d)*34); }
+    n=scaledCount(7);
+    for(i=0;i<n;i++){ var d=i-(n-1)/2; spawnEnemy(i===Math.floor(n/2)&&s>=3?'dasher':'zigzag', clamp(cx+d*44,26,W-26), -42-Math.abs(d)*34); }
   } else if(roll<0.62 && s>=3){ /* pincer columns from both sides */
-    n=3+Math.floor(Math.random()*3)+grow;
+    n=scaledCount(3+Math.floor(Math.random()*3)+grow);
     for(i=0;i<n;i++){
       var L=spawnEnemy('swarm', 24, -40-i*52); L.vx=rand(26,44);
       var R=spawnEnemy('swarm', W-24, -40-i*52); R.vx=-rand(26,44);
     }
   } else if(roll<0.76 && s>=4){ /* escort: big one + guards */
-    spawnEnemy(s>=12&&Math.random()<0.3?'elite':'tank', cx);
-    for(i=0;i<4;i++) spawnEnemy(Math.random()<0.5?'basic':'shooter', clamp(cx+(i-1.5)*62,28,W-28), -70);
+    spawnEnemy(s>=diff().eliteStage&&Math.random()<0.3?'elite':'tank', cx);
+    var guards=scaledCount(4);
+    for(i=0;i<guards;i++) spawnEnemy(Math.random()<0.5?'basic':'shooter', clamp(cx+(i-(guards-1)/2)*62,28,W-28), -70);
   } else if(roll<0.88 && s>=5){ /* shield wall */
-    n=3+Math.min(2,Math.floor(s/7));
+    n=scaledCount(3+Math.min(2,Math.floor(s/7)));
     for(i=0;i<n;i++) spawnEnemy('shield', clamp(cx+(i-(n-1)/2)*64,34,W-34), -46);
-    for(i=0;i<3;i++) spawnEnemy('shooter', clamp(cx+(i-1)*58,28,W-28), -110);
+    var wallShooters=scaledCount(3);
+    for(i=0;i<wallShooters;i++) spawnEnemy('shooter', clamp(cx+(i-(wallShooters-1)/2)*58,28,W-28), -110);
   } else {
-    n=2+Math.floor(Math.random()*3)+Math.min(2,Math.floor(s/8));
+    n=scaledCount(2+Math.floor(Math.random()*3)+Math.min(2,Math.floor(s/8)));
     for(i=0;i<n;i++) spawnEnemy(null, clamp(cx+(i-(n-1)/2)*54,28,W-28), -42-i*26);
   }
 }
 function startRush(){
-  var n=Math.min(34, 8+Math.round(G.stage*0.8));
+  var n=Math.min(56, scaledCount(8+Math.round(G.stage*0.8)));
   var side=Math.random()<0.5?-1:1;
   for(var i=0;i<n;i++){
-    G.queue.push({ delay:i*0.13, type:Math.random()<0.75?'swarm':'zigzag',
+    G.queue.push({ delay:i*0.13/diff().spawn, type:Math.random()<0.75?'swarm':'zigzag',
       x:clamp(W/2+side*(W*0.32)+rand(-30,30),26,W-26), y:-40 });
   }
   banner('🌊 ラッシュ！ 🌊<small>一気に浄化しちゃえ！</small>', 1100);
@@ -1051,7 +1258,7 @@ function spawnBoss(){
   var s=G.stage;
   var police=(s%2===1);
   /* smooth boss HP: gentle at first (plain early game), ~+9%/stage later */
-  var hp=(260+170*(1-Math.exp(-(s-1)/6)))*(1+(s-1)*0.58)*Math.pow(1.05,s-1);
+  var hp=(260+170*(1-Math.exp(-(s-1)/6)))*(1+(s-1)*0.58)*Math.pow(1.05,s-1)*diff().bossHp;
   G.boss={
     id:uid++, boss:true, kind:police?'police':'gang',
     name:(police?'🚨 署長さん':'😎 ギャングのボス')+'（STAGE '+s+'）',
@@ -1171,8 +1378,7 @@ function killEnemy(e, byPizza){
   G.combo++; G.comboT=3.0;
   if(G.combo>G.maxCombo) G.maxCombo=G.combo;
   var mult=1+Math.min(120,G.combo)*0.01;
-  var gained=Math.round(e.score*mult);
-  G.score+=gained;
+  var gained=addScore(e.score*mult);
   addText(e.x, e.y, '+'+gained, G.combo>=20?'#ff9de2':'#ffe66d', e.r>30?20:14);
   /* sparkly cute purification burst */
   var hue=e.kind==='police'?215:315;
@@ -1205,7 +1411,7 @@ function killEnemy(e, byPizza){
 }
 function killBoss(){
   var b = G.boss;
-  G.score += b.score;
+  var bonus = addScore(b.score);
   explode(b.x, b.y, 90, b.kind==='police'?215:315, true);
   explode(b.x, b.y, 50, 55, true);
   ringBurst(b.x,b.y,55,190); ringBurst(b.x,b.y,315,140);
@@ -1218,7 +1424,7 @@ function killBoss(){
   G.phase = 'clear'; G.clearTimer = 2.4;
   G.ebullets.length = 0;
   heal(G.player.maxHp*0.18);
-  banner('🎉 STAGE ' + G.stage + ' CLEAR! 🎉<small>ボーナス +' + b.score.toLocaleString() + '点</small>', 2100);
+  banner('🎉 STAGE ' + G.stage + ' CLEAR! 🎉<small>ボーナス +' + bonus.toLocaleString() + '点</small>', 2100);
   sfx('clear');
   updateHUD();
 }
@@ -1228,17 +1434,17 @@ function applyItem(d){
   explode(d.x, d.y, 14, 120);
   if (d.id==='leaf'){ it.way=Math.min(5,it.way+1); toast('🌿 リーフ！ 煙 '+it.way+'WAY'); }
   else if (d.id==='joint'){ it.joint++; toast('🚬 ジョイント！ 連射アップ'); }
-  else if (d.id==='cookie'){ it.cookie++; G.stats.speed*=1.045; G.score+=500; toast('🍪 クッキー！ 速度UP +500点'); }
+  else if (d.id==='cookie'){ it.cookie++; G.stats.speed*=1.045; toast('🍪 クッキー！ 速度UP +' + addScore(500) + '点'); }
   else if (d.id==='mushroom'){ it.mushroom=9; toast('🍄 キノコ！ 貫通巨大煙弾'); }
   else if (d.id==='rainbow'){ it.rainbow=9; toast('🌈 虹！ レインボー煙'); }
   else if (d.id==='glasses'){ it.barrier=7; toast('🕶️ サングラス！ バリア展開'); }
   else if (d.id==='bear'){ it.bears=Math.min(2,it.bears+1); toast('🧸 デッドベア参戦！（'+it.bears+'体）'); }
   else if (d.id==='skull'){ heal(G.player.maxHp*0.5); toast('💀 デッドスカル！ HP大幅回復'); }
   else if (d.id==='pizza'){
-    G.score += 1000;
+    var pizzaBonus = addScore(1000);
     G.ebullets.length = 0;
     G.flash = 0.55; G.flashColor='255,190,80'; G.shake = Math.max(G.shake,9);
-    banner('🍕 Munchies! 🍕<small>+1000点</small>', 1300);
+    banner('🍕 Munchies! 🍕<small>+' + pizzaBonus.toLocaleString() + '点</small>', 1300);
     speakMunchies(); sfx('pizza');
     var victims = G.enemies.slice();
     G.enemies.length = 0;
@@ -1260,7 +1466,7 @@ function hurtEnemy(e, dmg){
     e.shield -= dmg;
     if (e.shield<=0){
       e.hp += e.shield; e.shield = 0;
-      addText(e.x, e.y-e.r-8, '盾破壊!', '#ffe66d', 17); G.score += 150; ringBurst(e.x,e.y,48,64);
+      addText(e.x, e.y-e.r-8, '盾破壊!', '#ffe66d', 17); addScore(150); ringBurst(e.x,e.y,48,64);
     }
   } else e.hp -= dmg;
   e.flash = 0.1;
@@ -1433,7 +1639,7 @@ window.addEventListener('keyup', function(ev){ keys[ev.key.toLowerCase()] = fals
 
 var pointer = { down:false, id:null, lastX:0, lastY:0 };
 canvas.addEventListener('pointerdown', function(ev){
-  ensureAudio();
+  reviveAudio(true);
   if (state!=='playing') return;
   pointer.down = true; pointer.id = ev.pointerId;
   pointer.lastX = ev.clientX; pointer.lastY = ev.clientY;
@@ -1542,8 +1748,8 @@ function update(dt){
   }
 
   /* enemies */
-  var fireRateMul = 1 + Math.min(0.8,(G.stage-1)*0.032);
-  var bSpd = 158 + G.stage*3; /* enemy bullet speed creeps up per stage */
+  var fireRateMul = (1 + Math.min(0.8,(G.stage-1)*0.032)) * diff().fire;
+  var bSpd = (158 + G.stage*3) * diff().bulletSpeed; /* enemy bullet speed creeps up per stage */
   G.enemies = G.enemies.filter(function(e){
     e.t += dt; if (e.flash>0) e.flash-=dt;
     if (e.vx){ e.x += e.vx*dt; e.vx *= Math.pow(0.35, dt); if(Math.abs(e.vx)<2) e.vx=0; }
@@ -1564,17 +1770,17 @@ function update(dt){
       if (e.fireT<=0 && e.y>30){
         if (e.type==='shooter'){
           enemyShoot(e, aimed, bSpd+4, 6, enemyDmg(9), 'bullet');
-          if (G.stage>=8){ enemyShoot(e, aimed-0.22, bSpd+4, 6, enemyDmg(9), 'bullet'); enemyShoot(e, aimed+0.22, bSpd+4, 6, enemyDmg(9), 'bullet'); }
+          if (G.stage>=diff().tripleStage){ enemyShoot(e, aimed-0.22, bSpd+4, 6, enemyDmg(9), 'bullet'); enemyShoot(e, aimed+0.22, bSpd+4, 6, enemyDmg(9), 'bullet'); }
           e.fireT = rand(1.8,2.5)/fireRateMul;
         } else if (e.type==='spreader'){
-          var cnt = 5 + Math.min(4, Math.floor(Math.max(0,G.stage-6)/6));
+          var cnt = Math.max(3, Math.round((5 + Math.min(4, Math.floor(Math.max(0,G.stage-6)/6))) * diff().bulletCount));
           for (var j=0;j<cnt;j++) enemyShoot(e, aimed+(j-(cnt-1)/2)*0.24, bSpd-14, 7, enemyDmg(9), 'fire');
           e.fireT = rand(2.1,2.8)/fireRateMul;
         } else if (e.type==='bomber'){
           G.bombs.push({ x:e.x, y:e.y+14, sx:e.x, sy:e.y+14, tx:p.x+rand(-24,24), ty:p.y+rand(-18,18), t:0, dur:0.95, dmg:enemyDmg(17) });
           e.fireT = rand(2.5,3.3)/fireRateMul;
         } else { /* elite radial + aimed */
-          var rc = Math.min(18, 10 + Math.floor(G.stage/4));
+          var rc = Math.min(24, Math.round((10 + Math.floor(G.stage/4)) * diff().bulletCount));
           for (var k=0;k<rc;k++) enemyShoot(e, (k/rc)*Math.PI*2 + e.t, bSpd-34, 6.5, enemyDmg(10), 'fire');
           enemyShoot(e, aimed, bSpd+34, 6, enemyDmg(11), 'bullet');
           e.fireT = rand(1.9,2.5)/fireRateMul;
@@ -1587,7 +1793,7 @@ function update(dt){
       e.fireT -= dt;
       if (e.y>30 && e.fireT<=0.95 && e.fireT>0) e.aimT = 1; else e.aimT = 0;
       if (e.fireT<=0 && e.y>30){
-        enemyShoot(e, aimed, 355+G.stage*5, 5, enemyDmg(15), 'bullet');
+        enemyShoot(e, aimed, (355+G.stage*5)*diff().bulletSpeed, 5, enemyDmg(15), 'bullet');
         sfx('sniper');
         e.fireT = rand(2.6,3.4)/fireRateMul;
       }
@@ -1598,7 +1804,7 @@ function update(dt){
       if (e.fireT<=0 && e.y>36){
         enemyShoot(e, e.spinA, bSpd-30, 6.5, enemyDmg(9), 'fire');
         enemyShoot(e, e.spinA+Math.PI, bSpd-30, 6.5, enemyDmg(9), 'fire');
-        if (G.stage>=14) enemyShoot(e, -e.spinA, bSpd-30, 6.5, enemyDmg(9), 'fire');
+        if (G.stage>=diff().spinnerStage) enemyShoot(e, -e.spinA, bSpd-30, 6.5, enemyDmg(9), 'fire');
         e.fireT = 0.34/fireRateMul;
       }
     }
@@ -1611,7 +1817,7 @@ function update(dt){
         if (e.dashT<=0){
           e.dashState=2;
           var dx=p.x-e.x, dy=p.y-e.y, len=Math.max(1,Math.hypot(dx,dy));
-          var dsp=258+G.stage*3.5;
+          var dsp=(258+G.stage*3.5)*diff().enemySpeed;
           e.vx = dx/len*dsp; e.vy = Math.abs(dy/len)*dsp+70;
         }
       } else { e.x += e.vx*dt; e.y += e.vy*dt; e.vx*=Math.pow(0.6,dt); }
@@ -1620,7 +1826,7 @@ function update(dt){
       e.y += e.speed*dt; e.x += Math.sin(e.t*0.8)*20*dt;
       e.fireT -= dt;
       if (e.fireT<=0 && e.y>40){
-        var n2 = 3 + Math.min(4, Math.floor(G.stage/5));
+        var n2 = Math.max(2, Math.round((3 + Math.min(4, Math.floor(G.stage/5))) * diff().bulletCount));
         for (var j2=0;j2<n2;j2++) enemyShoot(e, (j2-(n2-1)/2)*0.28, bSpd-16, 6.5, enemyDmg(10), j2%2?'fire':'bullet');
         e.fireT = rand(2.0,2.8)/fireRateMul;
       }
@@ -1640,20 +1846,20 @@ function update(dt){
       b.fireT -= dt;
       var enraged = b.hp < b.maxHp*0.35;
       if (b.fireT<=0){
-        var nPat = G.stage>=11 ? 4 : 3;
+        var nPat = G.stage>=diff().spiralStage ? 4 : 3;
         var pat = b.pattern % nPat; b.pattern++;
-        var spd = 168 + G.stage*3.4 + (enraged?34:0);
+        var spd = (168 + G.stage*3.4 + (enraged?34:0)) * diff().bulletSpeed;
         if (pat===0){ /* fan of bullets */
-          var cnt2 = Math.min(15, 5 + Math.floor(G.stage*0.45));
+          var cnt2 = Math.min(21, Math.round((5 + Math.floor(G.stage*0.45)) * diff().bulletCount));
           for (var i2=0;i2<cnt2;i2++) enemyShoot(b, (i2-(cnt2-1)/2)*(0.62/Math.max(1,cnt2-3)), spd, 6.5, enemyDmg(11), 'bullet');
           b.fireT = (enraged?1.05:1.45)/fireRateMul;
         } else if (pat===1){ /* aimed burst */
           var a2 = Math.atan2(p.x-b.x, p.y-b.y);
-          var burst = G.stage>=16 ? [-0.3,-0.15,0,0.15,0.3] : [-0.18,0,0.18];
+          var burst = G.stage>=diff().burstStage ? [-0.3,-0.15,0,0.15,0.3] : [-0.18,0,0.18];
           burst.forEach(function(off){ enemyShoot(b, a2+off, spd+42, 6.5, enemyDmg(11), 'bullet'); });
           b.fireT = (enraged?0.55:0.78)/fireRateMul;
         } else if (pat===2){ /* fireball curtain */
-          var fc = Math.min(19, 9 + Math.floor(G.stage/3));
+          var fc = Math.min(26, Math.round((9 + Math.floor(G.stage/3)) * diff().bulletCount));
           for (var k2=0;k2<fc;k2++) enemyShoot(b, (k2/(fc-1))*Math.PI*1.05 - Math.PI*0.02 + Math.sin(b.t)*0.18, spd*0.82, 7, enemyDmg(10), 'fire');
           b.fireT = (enraged?1.2:1.6)/fireRateMul;
         } else { /* spiral (stage 11+) */
@@ -1668,8 +1874,8 @@ function update(dt){
           : (G.stage>=8 ? 'shooter' : (G.stage>=3 ? 'basic' : 'swarm'));
         spawnEnemy(summonType, clamp(b.x-76,30,W-30), b.y+34);
         spawnEnemy(G.stage>=6?'zigzag':'swarm', clamp(b.x+76,30,W-30), b.y+34);
-        if (G.stage>=14) spawnEnemy('swarm', clamp(b.x,30,W-30), b.y+52);
-        b.summonT = Math.max(4.6, 7.6 - G.stage*0.12);
+        if (G.stage>=diff().summonExtraStage) spawnEnemy('swarm', clamp(b.x,30,W-30), b.y+52);
+        b.summonT = Math.max(3.2, (7.6 - G.stage*0.12) / diff().spawn);
       }
     }
   }
@@ -1690,7 +1896,7 @@ function update(dt){
           e.shield -= dmg;
           dmg *= bl.rainbow ? 0.45 : 0.12;
           explode(bl.x, bl.y, 4, 48); sfx('shield');
-          if (e.shield<=0){ e.shield=0; addText(e.x,e.y-e.r-8,'盾破壊!','#ffe66d',17); G.score+=150; ringBurst(e.x,e.y,48,64); }
+          if (e.shield<=0){ e.shield=0; addText(e.x,e.y-e.r-8,'盾破壊!','#ffe66d',17); addScore(150); ringBurst(e.x,e.y,48,64); }
         }
         e.hp -= dmg; e.flash = 0.09;
         if (bl.crit) addText(e.x, e.y-e.r, 'CRIT!', '#ff6bd5', 16);
@@ -2327,16 +2533,34 @@ requestAnimationFrame(loop);
 $('startBtn').addEventListener('click', startGame);
 $('retryBtn').addEventListener('click', startGame);
 $('resumeBtn').addEventListener('click', resumeGame);
-$('pauseBtn').addEventListener('click', function(){ ensureAudio(); pauseGame(); });
+$('pauseBtn').addEventListener('click', function(){ reviveAudio(true); pauseGame(); });
 $('pauseTitleBtn').addEventListener('click', toTitle);
 $('overTitleBtn').addEventListener('click', toTitle);
 $('soundBtn').addEventListener('click', function(){ setSound(!soundOn); });
 ['titleResetBtn','pauseResetBtn','overResetBtn'].forEach(function(id){
-  $(id).addEventListener('click', function(){ ensureAudio(); onResetTap(this); });
+  $(id).addEventListener('click', function(){ reviveAudio(true); onResetTap(this); });
 });
 updateResetButtons();
 $('pauseSoundBtn').addEventListener('click', function(){ setSound(!soundOn); });
-document.addEventListener('pointerdown', function(){ if (state==='playing') ensureAudio(); }, { passive:true });
+/* difficulty select: saved, and the tap also unlocks audio ahead of start */
+Array.prototype.forEach.call(document.querySelectorAll('.diffBtn'), function(btn){
+  btn.addEventListener('click', function(){
+    selectedDiff = btn.getAttribute('data-diff');
+    storeSet('bong2_diff', selectedDiff);
+    disarmReset();
+    renderDiffUI();
+    renderTitleRanking();
+    reviveAudio(true);
+  });
+});
+/* If iOS killed the context and resume() failed, the very next tap
+   anywhere rebuilds it inside that gesture (capture: before click). */
+document.addEventListener('pointerdown', function(){
+  if (!soundOn) return;
+  if (state === 'playing' || state === 'levelup' || state === 'paused') {
+    if (!AC || AC.state !== 'running') reviveAudio(true);
+  }
+}, { passive:true, capture:true });
 })();
 </script>
 </body>
