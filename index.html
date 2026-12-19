@@ -331,6 +331,7 @@
       </div>
 
       <div id="totalPlayTime">⏱️ 総プレイ時間　0秒</div>
+      <button class="resetBtn" id="totalPlayResetBtn" style="margin-top:8px">🗑️ 総プレイ時間をリセット</button>
       <div class="secTitle" id="titleRankTitle" style="margin-top:12px">🏆 ハイスコア ランキング TOP10 🏆</div>
       <div class="rankList" id="titleRanking"></div>
       <button class="resetBtn" id="titleResetBtn">🗑️ ハイスコアをリセット</button>
@@ -606,8 +607,44 @@ function fmtPlayClock(sec){
 function updateTotalPlayTime(){
   var el = document.getElementById('totalPlayTime');
   if (el) el.textContent = '⏱️ 総プレイ時間　' + fmtPlayTime(totalPlaySec);
+  updateTotalPlayResetBtn();
 }
 function saveTotalPlayTime(){ storeSet('bong2_total_play_sec', String(Math.floor(totalPlaySec))); }
+/* total play time reset: in-page two-tap confirmation, same as the
+   high-score / achievement resets. Only the title total is erased;
+   high scores and achievements (incl. their cumulative playSec) stay. */
+var totalPlayResetArmed = false, totalPlayResetTimer = null;
+function updateTotalPlayResetBtn(){
+  var b = document.getElementById('totalPlayResetBtn');
+  if (!b || totalPlayResetArmed) return;
+  var has = Math.floor(totalPlaySec) > 0;
+  b.disabled = !has;
+  b.textContent = has ? '🗑️ 総プレイ時間をリセット' : '総プレイ時間はまだないよ';
+}
+function disarmTotalPlayReset(){
+  totalPlayResetArmed = false;
+  clearTimeout(totalPlayResetTimer);
+  var b = document.getElementById('totalPlayResetBtn');
+  if (b) b.classList.remove('armed');
+  updateTotalPlayResetBtn();
+}
+function onTotalPlayResetTap(){
+  var b = document.getElementById('totalPlayResetBtn');
+  if (!totalPlayResetArmed) {
+    totalPlayResetArmed = true;
+    b.classList.add('armed');
+    b.textContent = '⚠️ 本当に消す？ もう一度押すと総プレイ時間が0になるよ';
+    totalPlayResetTimer = setTimeout(disarmTotalPlayReset, 4000);
+    return;
+  }
+  clearTimeout(totalPlayResetTimer);
+  totalPlayResetArmed = false;
+  b.classList.remove('armed');
+  totalPlaySec = 0;
+  saveTotalPlayTime();
+  updateTotalPlayTime();
+  toast('🗑️ 総プレイ時間をリセットしたよ');
+}
 function rankTitleText(modeId){
   return '🏆 ハイスコア（' + DIFFS[modeId].icon + ' ' + DIFFS[modeId].label + '）TOP10 🏆';
 }
@@ -3669,6 +3706,7 @@ $('titleAchBtn').addEventListener('click', function(){ reviveAudio(true, true); 
 $('pauseAchBtn').addEventListener('click', function(){ reviveAudio(true, true); openAchievements('pause'); });
 $('achCloseBtn').addEventListener('click', function(){ reviveAudio(true, true); closeAchievements(); });
 $('achResetBtn').addEventListener('click', function(){ reviveAudio(true, true); onAchResetTap(); });
+$('totalPlayResetBtn').addEventListener('click', function(){ reviveAudio(true, true); onTotalPlayResetTap(); });
 $('overTitleBtn').addEventListener('click', toTitle);
 $('soundBtn').addEventListener('click', function(){ setSound(!soundOn); });
 ['titleResetBtn','pauseResetBtn','overResetBtn'].forEach(function(id){
