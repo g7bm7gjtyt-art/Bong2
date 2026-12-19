@@ -449,28 +449,29 @@ function storeSet(k,v){ memStore[k]=v; try { localStorage.setItem(k,v); } catch(
    Extreme is exactly the previous Nightmare balance; the new Nightmare
    sits well above it (tankier, denser, faster, harder-hitting, more and
    faster bullets, hard types and special patterns from the first stages,
-   tougher bosses, faster BGM) with a matching higher score multiplier.
+   tougher bosses) with a matching higher score multiplier.
+   Each difficulty also has its own BGM mood (see MUSIC below).
    Old Nightmare records migrate to Extreme (see loadRecords). */
 var DIFFS = {
   easy:      { id:'easy',      label:'Easy',      icon:'🌱',
                hp:0.35, dmg:0.42, spawn:0.42, fire:0.48, bulletSpeed:0.72, bulletCount:0.5,
-               enemySpeed:0.82, bossHp:0.35, score:0.2, hardType:0.42, typeShift:-2, bpmAdd:-18,
+               enemySpeed:0.82, bossHp:0.35, score:0.2, hardType:0.42, typeShift:-2,
                tripleStage:14, spinnerStage:26, burstStage:28, spiralStage:20, eliteStage:19, summonExtraStage:26 },
   normal:    { id:'normal',    label:'Normal',    icon:'💨',
                hp:0.7, dmg:0.75, spawn:0.75, fire:0.78, bulletSpeed:0.9, bulletCount:0.8,
-               enemySpeed:0.94, bossHp:0.7, score:0.6, hardType:0.75, typeShift:0, bpmAdd:-6,
+               enemySpeed:0.94, bossHp:0.7, score:0.6, hardType:0.75, typeShift:0,
                tripleStage:10, spinnerStage:18, burstStage:20, spiralStage:14, eliteStage:14, summonExtraStage:18 },
   hard:      { id:'hard',      label:'Hard',      icon:'🔥',
                hp:1.8, dmg:1.6, spawn:1.6, fire:1.55, bulletSpeed:1.22, bulletCount:1.5,
-               enemySpeed:1.14, bossHp:2, score:2, hardType:1.65, typeShift:2, bpmAdd:10,
+               enemySpeed:1.14, bossHp:2, score:2, hardType:1.65, typeShift:2,
                tripleStage:5, spinnerStage:8, burstStage:10, spiralStage:6, eliteStage:8, summonExtraStage:8 },
   extreme:   { id:'extreme',   label:'Extreme',   icon:'☠️',
                hp:3.2, dmg:2.6, spawn:2.3, fire:2.2, bulletSpeed:1.45, bulletCount:2.1,
-               enemySpeed:1.28, bossHp:3.6, score:4, hardType:2.6, typeShift:3, bpmAdd:18,
+               enemySpeed:1.28, bossHp:3.6, score:4, hardType:2.6, typeShift:3,
                tripleStage:3, spinnerStage:4, burstStage:5, spiralStage:3, eliteStage:4, summonExtraStage:4 },
   nightmare: { id:'nightmare', label:'Nightmare', icon:'💀',
                hp:4.6, dmg:3.4, spawn:2.9, fire:2.8, bulletSpeed:1.62, bulletCount:2.7,
-               enemySpeed:1.40, bossHp:5.2, score:6, hardType:3.4, typeShift:4, bpmAdd:26,
+               enemySpeed:1.40, bossHp:5.2, score:6, hardType:3.4, typeShift:4,
                tripleStage:2, spinnerStage:3, burstStage:4, spiralStage:2, eliteStage:3, summonExtraStage:3 }
 };
 var DIFF_IDS = ['easy','normal','hard','extreme','nightmare'];
@@ -486,8 +487,9 @@ function diff(){ return (typeof G !== 'undefined' && G && G.diff) ? G.diff : DIF
 function addScore(n){ var v = Math.round(n * diff().score); G.score += v; return v; }
 function scaledCount(n){ return Math.max(2, Math.round(n * diff().spawn)); }
 function diffDescText(d){
+  var mood = (typeof MUSIC !== 'undefined' && MUSIC[d.id]) ? '／🎵' + MUSIC[d.id].label : '';
   return d.icon + ' ' + d.label + '：敵HP×' + d.hp + '／出現×' + d.spawn +
-    '／被ダメ×' + d.dmg + '／スコア×' + d.score;
+    '／被ダメ×' + d.dmg + '／スコア×' + d.score + mood;
 }
 function renderDiffUI(){
   var btns = document.querySelectorAll('.diffBtn');
@@ -1337,36 +1339,155 @@ function audioWatchdog(){
     if (!audioToastShown) { audioToastShown = true; toast('🔊 音が出ない時は画面をタップしてね'); }
   }
 }
-/* ---- chiptune engine: square-wave arp lead + pulse bass + noise drums ---- */
+/* ---- chiptune engine, one mood per difficulty (2026-12-19) ----
+   Easy     まったりチル : slow, major-7th chords, soft triangle lead,
+            sparse notes, warm pad, laid-back swing, gentle drums.
+   Normal   陽気         : bright major progression, bouncy square arp.
+   Hard     サイケデリック: phrygian/lydian tones over chromatic roots,
+            wah + vibrato lead, detuned layer and echo taps, syncopation.
+   Extreme  ハードで速い : ~166bpm driving minor, 16th bass pulse,
+            double-kick feel, dense hats.
+   Nightmare 重たくドロドロ: ~82bpm half-time, low sub bass, dissonant
+            tones (b2 / tritone), detuned saw lead, dragging snare.
+   Boss bars and the stage-by-stage tempo creep / density rise happen
+   inside each mood. Per-note volumes are balanced so denser moods do
+   not get louder overall (master compressor is the final guard). */
 function mf(m){ return 440 * Math.pow(2, (m-69)/12); }
-/* chord roots (midi) per bar. normal: Am F C G (driving) / boss: Dm Bb Gm A (dark) */
-var CHORDS_N = [57,53,48,55], CHORDS_B = [50,46,43,45];
-var CHORD_TONES = { /* semitone offsets from root, minor vs major handled per bar */
-  min:[0,3,7,12,15,19,24], maj:[0,4,7,12,16,19,24]
+var MUSIC = {
+  easy: { label:'まったりチル', bpm:94, creep:0.7, creepCap:14, bossBpm:6, swing:0.12,
+    chords:[48,57,53,55], minor:[0,1,0,0], bossChords:[57,53,48,55], bossMinor:[1,0,0,0],
+    tonesMaj:[0,4,7,11,14,19,24], tonesMin:[0,3,7,10,14,19,24],
+    arp:[0,2,3,2, 4,3,2,1, 2,3,4,3, 2,1,2,0],
+    arpBoss:[2,3,4,3, 5,4,3,2, 3,4,5,4, 3,2,1,2],
+    leadPat:[.9,0,0,.7, 0,0,.8,0, 0,0,.7,0, .9,0,.6,0],
+    leadPatBoss:[.9,0,.6,.7, .7,0,.8,0, .7,0,.7,.6, .9,0,.7,0],
+    leadType:'triangle', leadVol:0.17, leadDur:2.8, leadOct:12, attack:0.025,
+    layer:{ mult:2, detune:0, vol:0.30, type:'sine' }, sparkle:0, echo:null,
+    padVol:0.045, padType:'triangle',
+    bassPat:[0,-1,-1,-1, -1,-1,-1,-1, 7,-1,-1,-1, -1,-1,12,-1],
+    bassType:'triangle', bassVol:0.24, bassDur:6, bassOct:-12, subVol:0,
+    kickPat:[1,0,0,0, 0,0,0,0, .7,0,0,0, 0,0,.4,0],
+    snarePat:[0,0,0,0, .5,0,0,0, 0,0,0,0, .5,0,0,0],
+    hatPat:[0,0,.5,0, 0,0,.5,0, 0,0,.5,0, 0,0,.5,.3],
+    kickFreq:130, kickEnd:46, kickDur:0.13, kickVol:0.34,
+    snareVol:0.07, snareFreq:950, snareDrag:0, hatVol:0.035, hatFreq:7000,
+    denseStage:1, lateHat:false, bossFill:false },
+  normal: { label:'陽気', bpm:130, creep:1.4, creepCap:30, bossBpm:10, swing:0.05,
+    chords:[48,55,57,53], minor:[0,0,1,0], bossChords:[50,53,48,55], bossMinor:[1,0,0,0],
+    tonesMaj:[0,4,7,12,16,19,24], tonesMin:[0,3,7,12,15,19,24],
+    arp:[0,2,4,3, 5,4,2,4, 6,5,4,3, 4,2,3,1],
+    arpBoss:[6,5,4,5, 3,4,5,4, 6,5,4,3, 2,3,4,1],
+    leadPat:[1,.7,.85,.7, .95,.7,.85,.7, 1,.7,.85,.7, .95,.7,.85,.75],
+    leadPatBoss:null,
+    leadType:'square', leadVol:0.13, leadDur:0.82, leadOct:12, attack:0.003,
+    layer:null, sparkle:0.05, echo:null,
+    padVol:0, padType:'triangle',
+    bassPat:[0,-1,0,-1, 12,-1,0,-1, 0,-1,0,12, -1,0,10,-1],
+    bassType:'square', bassVol:0.19, bassDur:0.9, bassOct:-12, subVol:0,
+    kickPat:[1,0,0,0, 1,0,0,0, 1,0,0,0, 1,0,0,0],
+    snarePat:[0,0,0,0, 1,0,0,0, 0,0,0,0, 1,0,0,0],
+    hatPat:[0,.6,0,.9, 0,.6,0,.9, 0,.6,0,.9, 0,.6,0,.9],
+    kickFreq:150, kickEnd:42, kickDur:0.11, kickVol:0.40,
+    snareVol:0.18, snareFreq:1800, snareDrag:0, hatVol:0.07, hatFreq:8500,
+    denseStage:4, lateHat:true, bossFill:true },
+  hard: { label:'サイケデリック', bpm:126, creep:1.2, creepCap:26, bossBpm:10, swing:0.08,
+    chords:[52,51,50,49], minor:[1,0,1,0], bossChords:[50,49,48,47], bossMinor:[1,0,1,0],
+    tonesMaj:[0,4,6,7,11,12,16], tonesMin:[0,1,3,7,8,12,15],
+    arp:[0,4,1,6, 3,5,2,0, 6,2,5,1, 4,0,3,6],
+    arpBoss:[6,1,5,2, 0,4,6,3, 1,5,0,4, 2,6,3,1],
+    leadPat:[1,.7,.85,.75, .9,0,.85,.7, 1,.7,.85,0, .9,.75,.85,.8],
+    leadPatBoss:null,
+    leadType:'sawtooth', leadVol:0.085, leadDur:1.1, leadOct:12, attack:0.008,
+    layer:{ mult:1, detune:9, vol:0.45, type:'sawtooth' }, sparkle:0,
+    echo:{ steps:3, vol:0.42, steps2:6, vol2:0.20 },
+    vib:55, vibRate:5.5, wah:650,
+    padVol:0.028, padType:'sawtooth',
+    bassPat:[0,-1,0,6, -1,0,-1,10, 0,-1,6,-1, 0,3,-1,6],
+    bassType:'square', bassVol:0.17, bassDur:0.95, bassOct:-12, subVol:0,
+    kickPat:[1,0,0,.5, 0,0,1,0, .85,0,0,.5, 0,1,0,0],
+    snarePat:[0,0,0,0, 1,0,0,.35, 0,0,0,0, 1,0,0,.5],
+    hatPat:[.5,.8,.4,.9, .5,.8,.4,.9, .5,.8,.4,.9, .5,.8,.4,1],
+    kickFreq:145, kickEnd:40, kickDur:0.11, kickVol:0.38,
+    snareVol:0.16, snareFreq:2100, snareDrag:0, hatVol:0.055, hatFreq:9000,
+    denseStage:3, lateHat:true, bossFill:true },
+  extreme: { label:'ハードで速い', bpm:166, creep:1.0, creepCap:22, bossBpm:8, swing:0,
+    chords:[57,57,53,52], minor:[1,1,0,0], bossChords:[50,58,55,57], bossMinor:[1,0,1,0],
+    tonesMaj:[0,4,7,11,12,16,19], tonesMin:[0,3,7,12,15,19,24],
+    arp:[0,2,4,6, 4,2,4,6, 0,2,4,6, 5,4,2,1],
+    arpBoss:[6,5,4,5, 3,4,5,4, 6,5,4,3, 2,3,4,1],
+    leadPat:[1,.75,.85,.75, .95,.75,.85,.8, 1,.75,.85,.75, .95,.8,.9,.85],
+    leadPatBoss:null,
+    leadType:'square', leadVol:0.105, leadDur:0.8, leadOct:12, attack:0.003,
+    layer:{ mult:1, detune:-7, vol:0.40, type:'square' }, sparkle:0, echo:null,
+    padVol:0, padType:'triangle',
+    bassPat:[0,0,12,0, 0,0,12,0, 0,0,12,0, 0,10,12,15],
+    bassType:'sawtooth', bassVol:0.125, bassDur:0.85, bassOct:-12, subVol:0.10,
+    kickPat:[1,0,.6,0, 1,0,.6,0, 1,0,.6,0, 1,0,.7,.5],
+    snarePat:[0,0,0,0, 1,0,0,.3, 0,0,0,0, 1,0,.45,.6],
+    hatPat:[.7,1,.6,1, .7,1,.6,1, .7,1,.6,1, .7,1,.6,1],
+    kickFreq:160, kickEnd:40, kickDur:0.10, kickVol:0.40,
+    snareVol:0.19, snareFreq:1900, snareDrag:0, hatVol:0.05, hatFreq:9200,
+    denseStage:1, lateHat:true, bossFill:true },
+  nightmare: { label:'重たくドロドロ', bpm:82, creep:0.5, creepCap:10, bossBpm:5, swing:0.16,
+    chords:[50,46,44,49], minor:[1,1,1,1], bossChords:[50,44,46,51], bossMinor:[1,1,1,1],
+    tonesMaj:[0,1,6,8,12,13,18], tonesMin:[0,1,6,7,12,13,18],
+    arp:[0,1,0,2, 0,3,2,1, 0,1,3,2, 1,0,2,1],
+    arpBoss:[3,2,1,2, 4,3,2,1, 3,4,2,3, 1,2,0,1],
+    leadPat:[.95,0,0,0, 0,0,.8,0, 0,0,.85,0, 0,0,0,0],
+    leadPatBoss:[.95,0,0,.7, 0,0,.85,0, 0,0,.9,0, .8,0,.6,0],
+    leadType:'sawtooth', leadVol:0.10, leadDur:4.2, leadOct:12, attack:0.04,
+    layer:{ mult:1, detune:16, vol:0.55, type:'sawtooth' }, sparkle:0,
+    echo:{ steps:4, vol:0.30, steps2:0, vol2:0 },
+    vib:30, vibRate:3.2, wah:420,
+    padVol:0.030, padType:'sawtooth',
+    bassPat:[0,-1,-1,-1, -1,-1,1,-1, 0,-1,-1,-1, 6,-1,-1,-1],
+    bassType:'sawtooth', bassVol:0.16, bassDur:7, bassOct:-12, subVol:0.34,
+    kickPat:[1,0,0,0, 0,0,0,0, .9,0,0,.5, 0,0,0,0],
+    snarePat:[0,0,0,0, 0,0,0,0, 1,0,0,0, 0,0,0,.4],
+    hatPat:[0,0,0,0, .5,0,0,0, 0,0,0,0, .5,0,.35,0],
+    kickFreq:112, kickEnd:30, kickDur:0.24, kickVol:0.50,
+    snareVol:0.20, snareFreq:1100, snareDrag:0.035, hatVol:0.04, hatFreq:3200,
+    denseStage:1, lateHat:false, bossFill:false }
 };
-var BAR_MINOR_N = [1,0,0,0], BAR_MINOR_B = [1,0,1,0];
-/* 16th-note arpeggio contour (indices into chord tones), bouncy up-down */
-var ARP_PAT = [0,2,4,3, 5,4,2,4, 6,5,4,3, 4,2,3,1];
-var ARP_PAT_BOSS = [6,5,4,5, 3,4,5,4, 6,5,4,3, 2,3,4,1];
-var BASS_PAT = [0,-1,0,-1, 12,-1,0,-1, 0,-1,0,12, -1,0,10,-1]; /* -1 = rest */
-function tone(freq, t, dur, type, vol, dest, slideTo){
+function musicProfile(){ return MUSIC[diff().id] || MUSIC.normal; }
+function tone(freq, t, dur, type, vol, dest, slideTo, opts){
   if (!AC) return;
   var o = AC.createOscillator(), g = AC.createGain();
   o.type = type; o.frequency.setValueAtTime(freq, t);
   if (slideTo) o.frequency.exponentialRampToValueAtTime(Math.max(20,slideTo), t+dur);
-  g.gain.setValueAtTime(vol, t);
+  if (opts && opts.detune) o.detune.setValueAtTime(opts.detune, t);
+  var head = o;
+  if (opts && opts.wah){ /* per-note filter sweep: the psychedelic うねり */
+    var f = AC.createBiquadFilter();
+    f.type = 'lowpass'; f.Q.value = 7;
+    f.frequency.setValueAtTime(opts.wah, t);
+    f.frequency.exponentialRampToValueAtTime(opts.wah*3.2, t+dur*0.55);
+    f.frequency.exponentialRampToValueAtTime(Math.max(90,opts.wah*0.7), t+dur);
+    o.connect(f); head = f;
+  }
+  if (opts && opts.vib){ /* vibrato on detune, in cents */
+    var lfo = AC.createOscillator(), lg = AC.createGain();
+    lfo.type = 'sine'; lfo.frequency.value = opts.vibRate || 5;
+    lg.gain.setValueAtTime(0, t);
+    lg.gain.linearRampToValueAtTime(opts.vib, t + Math.min(0.18, dur*0.5));
+    lfo.connect(lg); lg.connect(o.detune);
+    lfo.start(t); lfo.stop(t+dur+0.05);
+  }
+  var atk = (opts && opts.attack) || 0.003;
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(Math.max(0.0002,vol), t+atk);
   g.gain.exponentialRampToValueAtTime(0.001, t+dur);
-  o.connect(g); g.connect(dest || sfxGain);
+  head.connect(g); g.connect(dest || sfxGain);
   o.start(t); o.stop(t+dur+0.02);
 }
-function noiseHit(t, dur, vol, freq){
+function noiseHit(t, dur, vol, freq, type){
   if (!AC) return;
   var len = Math.max(1, Math.floor(AC.sampleRate * dur));
   var buf = AC.createBuffer(1, len, AC.sampleRate);
   var d = buf.getChannelData(0);
   for (var i=0;i<len;i++) d[i] = (Math.random()*2-1) * (1 - i/len);
   var src = AC.createBufferSource(); src.buffer = buf;
-  var f = AC.createBiquadFilter(); f.type='bandpass'; f.frequency.value = freq||1200;
+  var f = AC.createBiquadFilter(); f.type = type||'bandpass'; f.frequency.value = freq||1200;
   var g = AC.createGain(); g.gain.value = vol;
   src.connect(f); f.connect(g); g.connect(sfxGain); src.start(t);
 }
@@ -1395,29 +1516,65 @@ function scheduleMusic(){
   if (nextNoteTime < AC.currentTime - 0.25) nextNoteTime = AC.currentTime + 0.06;
   var stage = G ? G.stage : 1;
   var boss = !!(G && G.boss);
-  var bpm = 132 + Math.min(38, (stage-1)*1.6) + (boss ? 12 : 0) + diff().bpmAdd; /* tempo creeps up stage by stage */
-  var spb = 60 / bpm / 4;                          /* 16th notes: piko-piko! */
+  var P = musicProfile();
+  var bpm = P.bpm + Math.min(P.creepCap, (stage-1)*P.creep) + (boss ? P.bossBpm : 0);
+  var spb = 60 / bpm / 4;                          /* 16th notes */
+  var leadOpts = { attack:P.attack, vib:P.vib||0, vibRate:P.vibRate||5, wah:P.wah||0 };
   var schedGuard = 0;
   while (nextNoteTime < AC.currentTime + 0.22 && schedGuard++ < 64) {
-    var step = beat % 16, bar = Math.floor(beat/16) % 4, t = nextNoteTime;
-    var root = (boss ? CHORDS_B : CHORDS_N)[bar];
-    var minor = (boss ? BAR_MINOR_B : BAR_MINOR_N)[bar];
-    var tones = minor ? CHORD_TONES.min : CHORD_TONES.maj;
-    /* square-wave arpeggio lead; sparse (8ths) in the plain early stages, full 16ths later */
-    var lead = mf(root + 12 + tones[ARP_PAT[step] % tones.length]);
-    if (boss) lead = mf(root + 12 + tones[ARP_PAT_BOSS[step] % tones.length]);
-    var leadOn = boss || stage>=4 || step%2===0;
-    if (leadOn) tone(lead, t, spb*0.82, 'square', step%4===0 ? 0.14 : 0.10, musicGain);
-    /* sparkle echo a fifth up on offbeats */
-    if (step % 4 === 2) tone(lead*1.5, t, spb*0.6, 'square', 0.05, musicGain);
-    /* pulse bass, octave bouncing */
-    var bp = BASS_PAT[step];
-    if (bp >= 0) tone(mf(root - 12 + bp), t, spb*0.9, 'square', 0.20, musicGain);
-    /* drums: kick / snare / hats */
-    if (step % 4 === 0) tone(150, t, 0.11, 'sine', 0.42, musicGain, 42);
-    if (step === 4 || step === 12) musicNoise(t, 0.09, 0.20, 1800);
-    if (step % 2 === 1) musicNoise(t, 0.03, step%4===3 ? 0.09 : 0.05, 8500, 'highpass');
-    if (boss && step % 8 === 6) musicNoise(t, 0.06, 0.12, 3200); /* extra boss snare fill */
+    var step = beat % 16, bar = Math.floor(beat/16) % 4;
+    var t = nextNoteTime + (step % 2 === 1 ? P.swing * spb : 0); /* groove / drag */
+    var root = (boss ? P.bossChords : P.chords)[bar];
+    var minor = (boss ? P.bossMinor : P.minor)[bar];
+    var tones = minor ? P.tonesMin : P.tonesMaj;
+    /* pad: soft chord wash on the half bar (chill / psy / sludge moods) */
+    if (P.padVol > 0 && step % 8 === 0) {
+      var padDur = Math.min(1.5, spb*9);
+      [0,1,2].forEach(function(k){
+        tone(mf(root + 12 + tones[k]), t, padDur, P.padType, P.padVol,
+             musicGain, null, { attack:0.09, detune:k===2 ? 6 : 0,
+                                wah:P.wah ? P.wah*0.8 : 0 });
+      });
+    }
+    /* lead arp; sparse in the plain early stages where the mood allows */
+    var arp = boss ? P.arpBoss : P.arp;
+    var lead = mf(root + P.leadOct + tones[arp[step] % tones.length]);
+    var lv = ((boss && P.leadPatBoss) ? P.leadPatBoss : P.leadPat)[step];
+    if (!boss && stage < P.denseStage && step % 2 === 1) lv = 0;
+    if (lv > 0) {
+      var lvol = P.leadVol * lv, ldur = spb * P.leadDur;
+      tone(lead, t, ldur, P.leadType, lvol, musicGain, null, leadOpts);
+      if (P.layer) tone(lead * P.layer.mult, t, ldur, P.layer.type || P.leadType,
+                        lvol * P.layer.vol, musicGain, null,
+                        { attack:P.attack, detune:P.layer.detune,
+                          vib:P.vib||0, vibRate:P.vibRate||5, wah:P.wah||0 });
+      if (P.echo) { /* dotted echo taps, slightly detuned (psy / sludge) */
+        tone(lead, t + spb*P.echo.steps, ldur, P.leadType, lvol*P.echo.vol,
+             musicGain, null, { attack:P.attack, detune:7, wah:P.wah||0 });
+        if (P.echo.steps2) tone(lead, t + spb*P.echo.steps2, ldur, P.leadType,
+             lvol*P.echo.vol2, musicGain, null, { attack:P.attack, detune:-7, wah:P.wah||0 });
+      }
+    }
+    /* sparkle echo a fifth up on offbeats (cheerful mood) */
+    if (P.sparkle && step % 4 === 2)
+      tone(lead*1.5, t, spb*0.6, 'square', P.sparkle, musicGain);
+    /* bass line (+ optional sine sub underneath for weight) */
+    var bp = P.bassPat[step];
+    if (bp >= 0) {
+      var bf = mf(root + P.bassOct + bp), bdur = spb * P.bassDur;
+      tone(bf, t, bdur, P.bassType, P.bassVol, musicGain, null, { attack:0.004 });
+      if (P.subVol > 0) tone(bf, t, bdur, 'sine', P.subVol, musicGain, null, { attack:0.004 });
+    }
+    /* drums: kick / snare / hats, pattern + weight per mood */
+    var kv = P.kickPat[step];
+    if (kv > 0) tone(P.kickFreq, t, P.kickDur, 'sine', P.kickVol*kv, musicGain, P.kickEnd);
+    var sv = P.snarePat[step];
+    if (sv > 0) musicNoise(t + P.snareDrag, 0.09, P.snareVol*sv, P.snareFreq);
+    var hv = P.hatPat[step];
+    if (hv === 0 && P.lateHat && stage >= 8 && step % 4 === 3) hv = 0.35;
+    if (hv > 0) musicNoise(t, 0.03, P.hatVol*hv, P.hatFreq, 'highpass');
+    if (boss && P.bossFill && step % 8 === 6)
+      musicNoise(t, 0.06, 0.12, 3200); /* extra boss snare fill */
     beat++; nextNoteTime += spb;
   }
 }
@@ -1590,7 +1747,10 @@ function newGame(){
    Enemy HP x1.13/stage, damage and density creep up the same way (sim-checked
    at stages 1/5/10/15/20/30 against an assumed build). */
 function quotaFor(s){ return Math.max(8, Math.round((14 + s*5 + s*s*0.06) * diff().spawn)); }
-function xpNeed(lv){ return Math.round(12 + (lv-1)*10 + Math.pow(lv-1,1.65)*2.4); }
+/* Faster leveling (all difficulties): need is ~55% of the old curve
+   (Lv1: 8, Lv10: 107, Lv20: 266) and tougher enemies drop more candy,
+   so levels come noticeably sooner while the early game stays plain. */
+function xpNeed(lv){ return Math.round(8 + (lv-1)*6 + Math.pow(lv-1,1.55)*1.5); }
 function hpMul(s){ return Math.pow(1.105, s-1) * (1 + (s-1)*0.03); }
 function dmgMul(s){ return 1 + (s-1)*0.065 + Math.pow(s-1,1.35)*0.010; }
 function spawnInterval(s){ return (0.40 + 0.80*Math.exp(-(s-1)*0.13)) / diff().spawn; }
@@ -2014,16 +2174,16 @@ function spawnEnemy(forceType, fx, fy){
   if(type==='swarm'){ e.kind=Math.random()<0.5?'police':'gang'; e.r=13; e.hp=e.maxHp=enemyHP(7); e.speed=rand(86,118)*sm; e.xp=1; e.score=60; e.dmg=enemyDmg(9); }
   else if(type==='basic'){ e.kind=Math.random()<0.55?'police':'gang'; e.r=21; e.hp=e.maxHp=enemyHP(13); e.speed=rand(56,78)*sm; e.xp=1; e.score=100; e.dmg=enemyDmg(12); }
   else if(type==='zigzag'){ e.kind=Math.random()<0.5?'gang':'police'; e.r=20; e.hp=e.maxHp=enemyHP(12); e.speed=rand(72,96)*sm; e.xp=1; e.score=120; e.dmg=enemyDmg(12); e.amp=rand(50,92); }
-  else if(type==='shooter'){ e.kind='police'; e.r=22; e.hp=e.maxHp=enemyHP(24); e.speed=rand(42,54)*sm; e.xp=2; e.score=200; e.dmg=enemyDmg(12); e.stopY=rand(105,185); }
-  else if(type==='dasher'){ e.kind='gang'; e.r=20; e.hp=e.maxHp=enemyHP(18); e.speed=rand(50,62)*sm; e.xp=2; e.score=220; e.dmg=enemyDmg(16); e.dashState=0; e.dashT=rand(0.8,1.3); }
-  else if(type==='splitter'){ e.kind='gang'; e.r=24; e.hp=e.maxHp=enemyHP(30); e.speed=rand(44,56)*sm; e.xp=2; e.score=240; e.dmg=enemyDmg(13); }
-  else if(type==='shield'){ e.kind='police'; e.r=23; e.hp=e.maxHp=enemyHP(32); e.speed=rand(34,44)*sm; e.xp=3; e.score=320; e.dmg=enemyDmg(14); e.shield=e.shieldMax=enemyHP(42); }
-  else if(type==='spreader'){ e.kind='gang'; e.r=23; e.hp=e.maxHp=enemyHP(36); e.speed=rand(40,50)*sm; e.xp=3; e.score=340; e.dmg=enemyDmg(13); e.stopY=rand(120,200); }
-  else if(type==='sniper'){ e.kind='police'; e.r=21; e.hp=e.maxHp=enemyHP(23); e.speed=rand(46,58)*sm; e.xp=3; e.score=360; e.dmg=enemyDmg(12); e.stopY=rand(84,130); e.aimT=0; }
-  else if(type==='bomber'){ e.kind='gang'; e.r=22; e.hp=e.maxHp=enemyHP(31); e.speed=rand(38,48)*sm; e.xp=3; e.score=360; e.dmg=enemyDmg(13); e.stopY=rand(110,175); }
-  else if(type==='spinner'){ e.kind='police'; e.r=24; e.hp=e.maxHp=enemyHP(45); e.speed=rand(30,40)*sm; e.xp=4; e.score=460; e.dmg=enemyDmg(14); e.spinA=rand(0,6); }
-  else if(type==='elite'){ e.kind=Math.random()<0.5?'police':'gang'; e.r=43; e.hp=e.maxHp=enemyHP(260); e.speed=rand(22,30)*sm; e.xp=12; e.score=1500; e.dmg=enemyDmg(24); e.stopY=rand(120,165); }
-  else { e.type='tank'; e.kind=Math.random()<0.5?'police':'gang'; e.r=34; e.hp=e.maxHp=enemyHP(95); e.speed=rand(26,35)*sm; e.xp=5; e.score=500; e.dmg=enemyDmg(20); }
+  else if(type==='shooter'){ e.kind='police'; e.r=22; e.hp=e.maxHp=enemyHP(24); e.speed=rand(42,54)*sm; e.xp=3; e.score=200; e.dmg=enemyDmg(12); e.stopY=rand(105,185); }
+  else if(type==='dasher'){ e.kind='gang'; e.r=20; e.hp=e.maxHp=enemyHP(18); e.speed=rand(50,62)*sm; e.xp=3; e.score=220; e.dmg=enemyDmg(16); e.dashState=0; e.dashT=rand(0.8,1.3); }
+  else if(type==='splitter'){ e.kind='gang'; e.r=24; e.hp=e.maxHp=enemyHP(30); e.speed=rand(44,56)*sm; e.xp=3; e.score=240; e.dmg=enemyDmg(13); }
+  else if(type==='shield'){ e.kind='police'; e.r=23; e.hp=e.maxHp=enemyHP(32); e.speed=rand(34,44)*sm; e.xp=4; e.score=320; e.dmg=enemyDmg(14); e.shield=e.shieldMax=enemyHP(42); }
+  else if(type==='spreader'){ e.kind='gang'; e.r=23; e.hp=e.maxHp=enemyHP(36); e.speed=rand(40,50)*sm; e.xp=4; e.score=340; e.dmg=enemyDmg(13); e.stopY=rand(120,200); }
+  else if(type==='sniper'){ e.kind='police'; e.r=21; e.hp=e.maxHp=enemyHP(23); e.speed=rand(46,58)*sm; e.xp=4; e.score=360; e.dmg=enemyDmg(12); e.stopY=rand(84,130); e.aimT=0; }
+  else if(type==='bomber'){ e.kind='gang'; e.r=22; e.hp=e.maxHp=enemyHP(31); e.speed=rand(38,48)*sm; e.xp=4; e.score=360; e.dmg=enemyDmg(13); e.stopY=rand(110,175); }
+  else if(type==='spinner'){ e.kind='police'; e.r=24; e.hp=e.maxHp=enemyHP(45); e.speed=rand(30,40)*sm; e.xp=6; e.score=460; e.dmg=enemyDmg(14); e.spinA=rand(0,6); }
+  else if(type==='elite'){ e.kind=Math.random()<0.5?'police':'gang'; e.r=43; e.hp=e.maxHp=enemyHP(260); e.speed=rand(22,30)*sm; e.xp=16; e.score=1500; e.dmg=enemyDmg(24); e.stopY=rand(120,165); }
+  else { e.type='tank'; e.kind=Math.random()<0.5?'police':'gang'; e.r=34; e.hp=e.maxHp=enemyHP(95); e.speed=rand(26,35)*sm; e.xp=7; e.score=500; e.dmg=enemyDmg(20); }
   G.enemies.push(e);
   return e;
 }
@@ -2077,7 +2237,7 @@ function spawnBoss(){
     id:uid++, boss:true, kind:police?'police':'gang',
     name:(police?'🚨 署長さん':'😎 ギャングのボス')+'（STAGE '+s+'）',
     x:W/2, y:-80, r:52, hp:hp, maxHp:hp, t:0, entered:false,
-    fireT:1.2, pattern:0, summonT:6.5, flash:0, xp:12+s*2, score:2000+s*500, dmg:enemyDmg(22)
+    fireT:1.2, pattern:0, summonT:6.5, flash:0, xp:16+s*3, score:2000+s*500, dmg:enemyDmg(22)
   };
   G.phase='boss';
   banner('⚠️ WARNING ⚠️<small>'+(police?'署長さんが来た！':'ギャングのボスが来た！')+'</small>',1600);
