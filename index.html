@@ -160,6 +160,19 @@
   .howto { text-align:center; font-size:13.5px; line-height:1.65; opacity:.95; margin:10px 2px 0; }
   .howto b { color:#7dff6a; }
   #bestLine { text-align:center; font-size:13px; font-weight:800; color:#9be7ff; margin-top:8px; min-height:18px; }
+  #totalPlayTime {
+    text-align:center; font-size:16px; font-weight:800; color:#ffe66d; letter-spacing:.03em;
+    background:rgba(255,230,109,.12); border:1.5px solid rgba(255,230,109,.55);
+    border-radius:999px; padding:9px 12px; margin:16px 0 2px;
+  }
+  .prevBtn {
+    display:flex; align-items:center; justify-content:center; gap:9px; text-decoration:none;
+    min-height:58px; margin-top:18px; font-size:19px; color:#123d12;
+    background:linear-gradient(90deg,#7dff6a,#b6ff8a,#37e6ff); border:2px solid #d8ffb0;
+    box-shadow:0 5px 0 #1e6b2e, 0 10px 22px rgba(0,0,0,.45);
+  }
+  .prevBtn:active { transform:translateY(3px); box-shadow:0 2px 0 #1e6b2e; background:linear-gradient(90deg,#7dff6a,#b6ff8a,#37e6ff); }
+  .prevBtn span { font-size:13px; font-weight:800; opacity:.78; }
   .secTitle { font-size:15px; font-weight:800; color:#ff9de2; margin:20px 0 8px; text-align:center; letter-spacing:.08em; }
   .itemGrid { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
   .itemCard { background:rgba(255,255,255,.09); border:1.5px solid rgba(255,255,255,.28); border-radius:14px; padding:9px 10px; font-size:12px; line-height:1.45; }
@@ -317,6 +330,10 @@
         <div id="bestLine"></div>
       </div>
 
+      <div id="totalPlayTime">⏱️ 総プレイ時間　0秒</div>
+      <div class="secTitle" id="titleRankTitle" style="margin-top:12px">🏆 ハイスコア ランキング TOP10 🏆</div>
+      <div class="rankList" id="titleRanking"></div>
+      <button class="resetBtn" id="titleResetBtn">🗑️ ハイスコアをリセット</button>
       <button class="subBtn" id="titleAchBtn" style="margin:12px 0 4px">🏅 実績一覧</button>
       <div class="lvNote">⭐ <b>レベルアップ</b><br>
       レベルが上がると<b>HPだけが少し自動でアップ</b>。さらに<b>攻撃力／防御力／スピード／特殊能力</b>からランダムな3択で1つ選んで強化できるよ。ライフはHPゲージ制で、被弾してもすぐ終わらない。</div>
@@ -346,10 +363,8 @@
         <div class="itemCard"><span class="ic">🍬</span><b>経験値の飴</b><br>ピンク1・青5・金10。近くで吸い寄せ、磁石で遠くからも</div>
         <div class="itemCard"><span class="ic">💥</span><b>コンボ</b><br>連続撃破でスコアUP、コンボがたまると連鎖爆発！</div>
       </div>
-      <div class="secTitle" id="titleRankTitle">🏆 ハイスコア ランキング TOP10 🏆</div>
-      <div class="rankList" id="titleRanking"></div>
-      <button class="resetBtn" id="titleResetBtn">🗑️ ハイスコアをリセット</button>
       <p class="howto" style="margin-top:16px">💻 PCは矢印キー・WASD・マウスでもOK ／ P・Escでポーズ</p>
+      <a class="subBtn prevBtn" href="https://g7bm7gjtyt-art.github.io/-/" target="_blank" rel="noopener noreferrer">🌿 前作を遊ぶ！<span>ボングくんの大冒険1</span></a>
     </div>
     <div class="footBtn">
       <button class="subBtn" id="soundTestBtn" style="margin:0 0 10px;min-height:46px;font-size:14.5px">🔊 音テスト（音が出ない時はここをタップ）</button>
@@ -415,7 +430,7 @@
       <div id="achCount"></div>
       <div id="achList"></div>
       <button class="resetBtn" id="achResetBtn">🗑️ 実績をリセット</button>
-      <p class="howto">実績はハイスコアをリセットしても消えないよ。実績リセットで解除と累計記録が全部消えるよ。</p>
+      <p class="howto">実績はハイスコアをリセットしても消えないよ。実績リセットで解除と累計記録が全部消えるよ（総プレイ時間は消えないよ）。</p>
     </div>
     <div class="footBtn">
       <button class="bigBtn" id="achCloseBtn">閉じる</button>
@@ -570,6 +585,29 @@ function fmtDate(iso){
   if (isNaN(d.getTime())) return '';
   return d.getFullYear() + '/' + ('0'+(d.getMonth()+1)).slice(-2) + '/' + ('0'+d.getDate()).slice(-2);
 }
+/* play time: long form for the title total / game over, clock form for
+   ranking rows. Old records have no playSec and show --:--. */
+function fmtPlayTime(sec){
+  sec = Math.max(0, Math.floor(sec || 0));
+  var h = Math.floor(sec/3600), m = Math.floor(sec%3600/60), s = sec%60;
+  var mm = ('0'+m).slice(-2), ss = ('0'+s).slice(-2);
+  if (h > 0) return h + '時間' + mm + '分' + ss + '秒';
+  if (m > 0) return m + '分' + ss + '秒';
+  return s + '秒';
+}
+function fmtPlayClock(sec){
+  if (typeof sec !== 'number' || !isFinite(sec)) return '--:--';
+  sec = Math.max(0, Math.floor(sec));
+  var h = Math.floor(sec/3600), m = Math.floor(sec%3600/60), s = sec%60;
+  var ss = ('0'+s).slice(-2);
+  if (h > 0) return h + ':' + ('0'+m).slice(-2) + ':' + ss;
+  return m + ':' + ss;
+}
+function updateTotalPlayTime(){
+  var el = document.getElementById('totalPlayTime');
+  if (el) el.textContent = '⏱️ 総プレイ時間　' + fmtPlayTime(totalPlaySec);
+}
+function saveTotalPlayTime(){ storeSet('bong2_total_play_sec', String(Math.floor(totalPlaySec))); }
 function rankTitleText(modeId){
   return '🏆 ハイスコア（' + DIFFS[modeId].icon + ' ' + DIFFS[modeId].label + '）TOP10 🏆';
 }
@@ -582,7 +620,8 @@ function rankingHTML(modeId, highlightId){
       '<span class="rk">' + (medals[i] || (i+1)+'位') + '</span>' +
       '<span class="sc">' + r.score.toLocaleString() + '点</span>' +
       '<span class="meta">' + DIFFS[modeId].label + '・STAGE ' + r.stage + ' ／ Lv' + r.level +
-        (typeof r.combo === 'number' ? ' ／ 💥最大' + r.combo + 'コンボ' : '') + '</span>' +
+        (typeof r.combo === 'number' ? ' ／ 💥最大' + r.combo + 'コンボ' : '') +
+        ' ／ ⏱️' + fmtPlayClock(r.playSec) + '</span>' +
       '<span class="dt">' + fmtDate(r.date) + '</span></div>';
   }).join('');
 }
@@ -591,6 +630,7 @@ function renderTitleRanking(){
   if (t) t.textContent = rankTitleText(selectedDiff);
   var el = document.getElementById('titleRanking');
   if (el) el.innerHTML = rankingHTML(selectedDiff, null);
+  updateTotalPlayTime();
   updateBestLine();
   updateResetButtons();
   renderAchButtons();
@@ -773,6 +813,14 @@ var achStats = freshAchStats();
     });
   }
 })();
+/* total play time (title screen): its own saved counter, seeded once
+   from the achievement cumulative playSec so past play is not lost.
+   Unlike achStats it survives an achievement reset. */
+var totalPlaySec = parseFloat(storeGet('bong2_total_play_sec'));
+if (!isFinite(totalPlaySec) || totalPlaySec < 0) {
+  totalPlaySec = achStats.playSec || 0;
+  storeSet('bong2_total_play_sec', String(Math.floor(totalPlaySec)));
+}
 var achLastSave = 0;
 function saveAchievements(force){
   var now = Date.now();
@@ -926,6 +974,7 @@ function onAchResetTap(){
   saveAchievements(true);
   renderAchList();
   renderAchButtons();
+  updateTotalPlayTime();
   toast('🗑️ 実績をリセットしたよ');
 }
 /* retroactive unlocks from records that already exist */
@@ -1727,7 +1776,7 @@ var uid = 1;
 function newGame(){
   return {
     diff:DIFFS[selectedDiff], diffId:selectedDiff,
-    time:0, score:0, stage:1, kills:0, quota:quotaFor(1), phase:'wave', clearTimer:0,
+    time:0, playSec:0, playSaveT:0, score:0, stage:1, kills:0, quota:quotaFor(1), phase:'wave', clearTimer:0,
     level:1, xp:0, xpNext:xpNeed(1), pendingLevels:0,
     player:{ x:W/2, y:H-130, tx:W/2, ty:H-130, r:17, hp:100, maxHp:100, armor:0, invuln:0, fireCd:0, tilt:0 }, /* armor: skull armor, capped at maxHp */
     stats:{ atk:1, defMul:1, speed:1, crit:0.05 }, /* defMul: damage taken multiplier (1 = no reduction) */
@@ -1855,6 +1904,7 @@ function statsHTML(){
     row('🎚️ 難易度', G.diff.icon + ' ' + G.diff.label + '（スコア×' + G.diff.score + '）') +
     row('🏁 ステージ', 'STAGE ' + G.stage) +
     row('🏆 スコア', G.score.toLocaleString() + '点') +
+    row('⏱️ プレイ時間', fmtPlayTime(G.playSec)) +
     row('⭐ レベル', 'Lv' + G.level + '（EXP ' + G.xp + ' / ' + G.xpNext + '）') +
     row('❤️ HP', Math.ceil(Math.max(0,G.player.hp)) + ' / ' + G.player.maxHp) +
     row('💀 スカルアーマー', (G.player.armor>0 ? Math.ceil(G.player.armor) + ' / ' + G.player.maxHp : 'なし')) +
@@ -1900,6 +1950,7 @@ function startGame(){
 function toTitle(){
   disarmReset();
   saveAchievements(true);
+  saveTotalPlayTime();
   state = 'title'; G = null;
   $('hud').style.display = 'none';
   $('hpAlert').className = ''; $('hpAlert').textContent = '';
@@ -1916,6 +1967,7 @@ function pauseGame(){
      Ramping musicGain to ~0 is what used to leave the game silent. */
   disarmReset();
   saveAchievements(true);
+  saveTotalPlayTime();
   renderAchButtons();
   $('pauseStats').innerHTML = statsHTML();
   $('pauseRankTitle').textContent = rankTitleText(G.diffId);
@@ -1955,6 +2007,7 @@ function gameOver(){
     storeSet('bong2_best_level', String(best.level));
   }
   var entry = { score:G.score, stage:G.stage, level:G.level, combo:G.maxCombo, mode:mode,
+                playSec:Math.floor(G.playSec || 0),
                 date:new Date().toISOString(), id:'r'+Date.now()+'-'+Math.floor(Math.random()*1e6) };
   ranking.push(entry);
   ranking.sort(function(a,b){ return b.score-a.score; });
@@ -1963,6 +2016,7 @@ function gameOver(){
   saveRankings();
   checkAchievements();
   saveAchievements(true);
+  saveTotalPlayTime();
   var rankedIn = rankIdx >= 0 && rankIdx < 10;
   $('rankInLine').textContent = rankedIn
     ? '🎉 ' + DIFFS[mode].label + ' ' + (rankIdx+1) + '位にランクイン！ 🎉' : '';
@@ -1974,7 +2028,8 @@ function gameOver(){
     (isRecord ? '<div class="newRecord">🎉 ハイスコア更新！</div>' : '') +
     'SCORE<br><span class="num">' + G.score.toLocaleString() + '</span><br>' +
     G.diff.icon + ' ' + G.diff.label + ' ／ 到達 STAGE ' + G.stage + ' ／ Lv' + G.level +
-    '<br>💥 今回の最大コンボ ' + G.maxCombo + ' COMBO';
+    '<br>💥 今回の最大コンボ ' + G.maxCombo + ' COMBO' +
+    '<br>⏱️ プレイ時間 ' + fmtPlayTime(G.playSec);
   $('overStats').innerHTML = statsHTML();
   setTimeout(function(){ if (state==='over') showOverlay('overOverlay'); }, 650);
 }
@@ -2705,6 +2760,7 @@ document.addEventListener('touchmove', function(ev){
 
 function update(dt){
   if (!G) return;
+  var rawDt = dt;
   /* hitstop: brief freeze on big kills for impact */
   if (G.hitstop>0 && state==='playing'){ G.hitstop-=dt; dt*=0.12; }
   G.time += dt;
@@ -2721,7 +2777,11 @@ function update(dt){
   if (G.shake>0) G.shake = Math.max(0, G.shake - dt*30);
   if (G.flash>0) G.flash = Math.max(0, G.flash - dt*1.6);
   if (state !== 'playing') return;
-  achStats.playSec += dt;
+  achStats.playSec += rawDt;
+  G.playSec += rawDt;
+  totalPlaySec += rawDt;
+  G.playSaveT += rawDt;
+  if (G.playSaveT >= 5) { G.playSaveT = 0; saveTotalPlayTime(); saveAchievements(false); }
 
   if (G.hintT>0){ G.hintT-=dt; if (G.hintT<=0) $('hint').classList.remove('show'); }
   if (G.combo>0){ G.comboT-=dt; if(G.comboT<=0) G.combo=0; }
