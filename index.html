@@ -462,10 +462,13 @@ function storeGet(k){ try { var v = localStorage.getItem(k); return v===null? (m
 function storeSet(k,v){ memStore[k]=v; try { localStorage.setItem(k,v); } catch(e){} }
 /* ---------------- difficulty modes ----------------
    Five tiers (2026-12-19): Easy / Normal / Hard / Extreme / Nightmare.
-   Extreme is exactly the previous Nightmare balance; the new Nightmare
+   Extreme started as the previous Nightmare balance; the new Nightmare
    sits well above it (tankier, denser, faster, harder-hitting, more and
    faster bullets, hard types and special patterns from the first stages,
    tougher bosses) with a matching higher score multiplier.
+   Later that day Extreme/Nightmare were eased a little at the player's
+   request (enemy/boss HP, spawn density and damage taken down ~12%,
+   score multipliers unchanged); Easy/Normal/Hard untouched.
    Each difficulty also has its own BGM mood (see MUSIC below).
    Old Nightmare records migrate to Extreme (see loadRecords). */
 var DIFFS = {
@@ -482,12 +485,12 @@ var DIFFS = {
                enemySpeed:1.14, bossHp:2, score:2, hardType:1.65, typeShift:2,
                tripleStage:5, spinnerStage:8, burstStage:10, spiralStage:6, eliteStage:8, summonExtraStage:8 },
   extreme:   { id:'extreme',   label:'Extreme',   icon:'☠️',
-               hp:3.2, dmg:2.6, spawn:2.3, fire:2.2, bulletSpeed:1.45, bulletCount:2.1,
-               enemySpeed:1.28, bossHp:3.6, score:4, hardType:2.6, typeShift:3,
+               hp:2.8, dmg:2.3, spawn:2.0, fire:2.2, bulletSpeed:1.45, bulletCount:2.1,
+               enemySpeed:1.28, bossHp:3.2, score:4, hardType:2.6, typeShift:3,
                tripleStage:3, spinnerStage:4, burstStage:5, spiralStage:3, eliteStage:4, summonExtraStage:4 },
   nightmare: { id:'nightmare', label:'Nightmare', icon:'💀',
-               hp:4.6, dmg:3.4, spawn:2.9, fire:2.8, bulletSpeed:1.62, bulletCount:2.7,
-               enemySpeed:1.40, bossHp:5.2, score:6, hardType:3.4, typeShift:4,
+               hp:4.0, dmg:3.0, spawn:2.55, fire:2.8, bulletSpeed:1.62, bulletCount:2.7,
+               enemySpeed:1.40, bossHp:4.6, score:6, hardType:3.4, typeShift:4,
                tripleStage:2, spinnerStage:3, burstStage:4, spiralStage:2, eliteStage:3, summonExtraStage:3 }
 };
 var DIFF_IDS = ['easy','normal','hard','extreme','nightmare'];
