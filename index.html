@@ -430,31 +430,32 @@ var memStore = {};
 function storeGet(k){ try { var v = localStorage.getItem(k); return v===null? (memStore[k]||null) : v; } catch(e){ return memStore[k]||null; } }
 function storeSet(k,v){ memStore[k]=v; try { localStorage.setItem(k,v); } catch(e){} }
 /* ---------------- difficulty modes ----------------
-   Shifted one step down again (2026-12-19, still too hard overall):
-   Normal = the old Easy balance, Hard = old Normal, Nightmare = old
-   Hard, and Easy is a new, gentler tier underneath (roughly the same
-   step below Normal as the old Easy sat below the old Normal: enemy
-   HP/spawn/damage/fire/boss HP and the score multiplier all scaled
-   down, hard enemy types rarer and unlocked a stage later, special
-   bullet patterns and elites unlocked later, BGM a touch slower).
-   Score multipliers shift with the tiers. */
+   Re-spread (2026-12-19): Normal untouched; Easy one more step
+   gentler underneath it (enemy HP/spawn/damage/fire/boss HP and the
+   score multiplier scaled down again, hard enemy types rarer and
+   unlocked later, special bullet patterns and elites later, BGM
+   slower); Hard raised to the old Nightmare balance; Nightmare a
+   new, unreasonable tier above that (roughly another Hard->old
+   Nightmare step and then some: much tankier, denser, harder-hitting
+   enemies, hard types from stage 1, special patterns and elites
+   almost immediately, faster BGM) with a matching score multiplier. */
 var DIFFS = {
   easy:      { id:'easy',      label:'Easy',      icon:'🌱',
-               hp:0.5, dmg:0.56, spawn:0.56, fire:0.61, bulletSpeed:0.81, bulletCount:0.64,
-               enemySpeed:0.88, bossHp:0.5, score:0.35, hardType:0.56, typeShift:-1, bpmAdd:-12,
-               tripleStage:12, spinnerStage:22, burstStage:24, spiralStage:17, eliteStage:16, summonExtraStage:22 },
+               hp:0.35, dmg:0.42, spawn:0.42, fire:0.48, bulletSpeed:0.72, bulletCount:0.5,
+               enemySpeed:0.82, bossHp:0.35, score:0.2, hardType:0.42, typeShift:-2, bpmAdd:-18,
+               tripleStage:14, spinnerStage:26, burstStage:28, spiralStage:20, eliteStage:19, summonExtraStage:26 },
   normal:    { id:'normal',    label:'Normal',    icon:'💨',
                hp:0.7, dmg:0.75, spawn:0.75, fire:0.78, bulletSpeed:0.9, bulletCount:0.8,
                enemySpeed:0.94, bossHp:0.7, score:0.6, hardType:0.75, typeShift:0, bpmAdd:-6,
                tripleStage:10, spinnerStage:18, burstStage:20, spiralStage:14, eliteStage:14, summonExtraStage:18 },
   hard:      { id:'hard',      label:'Hard',      icon:'🔥',
-               hp:1, dmg:1, spawn:1, fire:1, bulletSpeed:1, bulletCount:1,
-               enemySpeed:1, bossHp:1, score:1, hardType:1, typeShift:0, bpmAdd:0,
-               tripleStage:8, spinnerStage:14, burstStage:16, spiralStage:11, eliteStage:12, summonExtraStage:14 },
-  nightmare: { id:'nightmare', label:'Nightmare', icon:'💀',
                hp:1.45, dmg:1.35, spawn:1.35, fire:1.30, bulletSpeed:1.12, bulletCount:1.25,
                enemySpeed:1.07, bossHp:1.5, score:1.6, hardType:1.35, typeShift:1, bpmAdd:6,
-               tripleStage:6, spinnerStage:10, burstStage:12, spiralStage:8, eliteStage:10, summonExtraStage:10 }
+               tripleStage:6, spinnerStage:10, burstStage:12, spiralStage:8, eliteStage:10, summonExtraStage:10 },
+  nightmare: { id:'nightmare', label:'Nightmare', icon:'💀',
+               hp:2.4, dmg:2, spawn:1.9, fire:1.8, bulletSpeed:1.3, bulletCount:1.7,
+               enemySpeed:1.18, bossHp:2.6, score:3, hardType:2, typeShift:2, bpmAdd:14,
+               tripleStage:4, spinnerStage:6, burstStage:7, spiralStage:5, eliteStage:6, summonExtraStage:6 }
 };
 var DIFF_IDS = ['easy','normal','hard','nightmare'];
 var selectedDiff = storeGet('bong2_diff');
