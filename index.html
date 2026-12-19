@@ -2339,18 +2339,31 @@ function spawnBoss(){
   sfx('boss');
   updateHUD();
 }
+/* Extreme/Nightmare, stage 1 only (2026-12-19, player's request):
+   pizza / dead skull / sunglasses / cookie flood from the first kills
+   until the stage-1 boss falls, so the hardest modes open with full
+   heals, skull armor, barriers and screen clears raining down.
+   Both levers move: the drop chance in killEnemy jumps to 55% for
+   regular enemies (tank/elite guaranteed) and the four items' pool
+   weights jump to 90 each (~85% of all drops, evenly split between
+   the four). The stage-1 boss drop uses the same boosted pool.
+   Stage 2 onward, and every other difficulty, are untouched. */
+function stage1ItemFlood(){
+  return !!(G && G.stage===1 && (G.diffId==='extreme' || G.diffId==='nightmare'));
+}
 function dropItem(x,y,force){
   var it = G.items;
+  var flood = stage1ItemFlood();
   var pool = [
     {id:'leaf',   icon:'🌿', w: it.way<5 ? 16 : 0},
     {id:'joint',  icon:'🚬', w: it.joint<8 ? 15 : 0},
-    {id:'cookie', icon:'🍪', w:12},
+    {id:'cookie', icon:'🍪', w: flood ? 90 : 12},
     {id:'mushroom',icon:'🍄', w:11},
     {id:'rainbow',icon:'🌈', w:11},
-    {id:'glasses',icon:'🕶️', w:10},
-    {id:'pizza',  icon:'🍕', w:7},
+    {id:'glasses',icon:'🕶️', w: flood ? 90 : 10},
+    {id:'pizza',  icon:'🍕', w: flood ? 90 : 7},
     {id:'bear',   icon:'🧸', w: it.bears<2 ? 9 : 0},
-    {id:'skull',  icon:'💀', w:11}
+    {id:'skull',  icon:'💀', w: flood ? 90 : 11}
   ].filter(function(p){ return p.w>0; });
   var pick = force;
   if (!pick) {
@@ -2476,9 +2489,16 @@ function killEnemy(e, byPizza){
   if(e.type==='splitter' && !byPizza){
     for(var i=0;i<2;i++){ var c=spawnEnemy('swarm', e.x+(i===0?-18:18), e.y); c.vx=(i===0?-70:70); }
   }
-  if(!byPizza){
-    /* item drop rate raised overall, every difficulty */
-    var chance=e.type==='elite'?1:(e.type==='tank'?0.7:0.09+Math.min(0.06,G.stage*0.003));
+  /* item drops: raised overall on every difficulty. On Extreme /
+     Nightmare stage 1 they flood (see stage1ItemFlood) — 55% per
+     regular kill, guaranteed from tank/elite — and even pizza-wiped
+     enemies drop there, so the flood doesn't stall when a pizza
+     clears the screen. */
+  var flood = stage1ItemFlood();
+  if(!byPizza || flood){
+    var chance = flood
+      ? (e.type==='elite' || e.type==='tank' ? 1 : 0.55)
+      : (e.type==='elite' ? 1 : (e.type==='tank' ? 0.7 : 0.09+Math.min(0.06,G.stage*0.003)));
     if(Math.random()<chance) dropItem(e.x, e.y);
   }
   /* chain explosion: big kills + combo milestones detonate neighbours;
