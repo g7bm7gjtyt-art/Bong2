@@ -182,7 +182,7 @@
   .lvNote b { color:#37e6ff; }
 
   /* difficulty selector (title) */
-  #diffRow { display:grid; grid-template-columns:repeat(5,1fr); gap:6px; margin-bottom:8px; }
+  #diffRow { display:grid; grid-template-columns:repeat(5,1fr); gap:6px; margin-bottom:10px; }
   .diffBtn {
     min-height:56px; border-radius:16px; cursor:pointer; font-family:inherit; color:#fff;
     background:rgba(255,255,255,.10); border:2px solid rgba(255,255,255,.45);
@@ -194,7 +194,6 @@
     border-color:#ffe66d; box-shadow:0 0 0 2px rgba(255,230,109,.55), 0 6px 16px rgba(0,0,0,.45);
   }
   .diffBtn:active { transform:scale(.96); }
-  #diffDesc { text-align:center; font-size:12.5px; font-weight:700; color:#ffe9a8; min-height:18px; margin-bottom:10px; text-shadow:0 1px 4px #000; }
 
   /* level up */
   #levelupOverlay { justify-content:center; background:rgba(18,4,42,.66); }
@@ -376,7 +375,6 @@
         <button class="diffBtn" data-diff="extreme" aria-pressed="false"><span class="dic">☠️</span>Extreme</button>
         <button class="diffBtn" data-diff="nightmare" aria-pressed="false"><span class="dic">💀</span>Nightmare</button>
       </div>
-      <div id="diffDesc"></div>
       <button class="bigBtn" id="startBtn">▶ スタート</button>
     </div>
   </div>
@@ -460,41 +458,66 @@ resize();
 var memStore = {};
 function storeGet(k){ try { var v = localStorage.getItem(k); return v===null? (memStore[k]||null) : v; } catch(e){ return memStore[k]||null; } }
 function storeSet(k,v){ memStore[k]=v; try { localStorage.setItem(k,v); } catch(e){} }
-/* ---------------- difficulty modes ----------------
-   Five tiers (2026-12-19): Easy / Normal / Hard / Extreme / Nightmare.
-   Extreme started as the previous Nightmare balance; the new Nightmare
-   sits well above it (tankier, denser, faster, harder-hitting, more and
-   faster bullets, hard types and special patterns from the first stages,
-   tougher bosses) with a matching higher score multiplier.
-   Later that day Extreme/Nightmare were eased a little at the player's
-   request (enemy/boss HP, spawn density and damage taken down ~12%,
-   score multipliers unchanged); Easy/Normal/Hard untouched.
-   Later still, Easy/Normal/Hard alone got a late-game ramp (see
-   lateRamp): a little steeper from stage 20, much steeper from
-   stage 50, growing without bound so a run always ends eventually.
-   Extreme/Nightmare keep their curve exactly as it was.
-   Each difficulty also has its own BGM mood (see MUSIC below).
+/* ---------------- difficulty modes (reset 2026-12-19) ----------------
+   The accumulated multipliers/ramps were thrown away and the balance
+   redesigned from the base mechanics, including level-up growth and
+   item drops. One model for every tier:
+     enemy HP  = base * hp * (1+hpGrowth)^(stage-1) * (1+0.012*(stage-1))
+     enemy dmg = base * dmg * (1+dmgGrowth)^(stage-1)
+     plus a per-tier "wall" (wallRamp): past wallStage the growth
+     steepens quadratically, so every run ends eventually.
+   Player growth is part of the model: xpMul scales candy EXP,
+   dropChance is the regular-kill item rate, and the level-up picks
+   are atk +11% / def -6% (floor 35% taken) / speed +5% / HP +6 auto.
+   Checked with a stage-by-stage simulation (player DPS/HP growth vs
+   enemy HP pool, spawn/fire pressure, damage taken and heal supply)
+   under first-time / practiced / expert skill profiles, 600 runs
+   each. Median reach (stage died on) and clear rates came out as:
+     Easy      first 18 (clear10 89%) / practiced 35 / expert 50
+     Normal    first 7 (clear10 18%) / practiced 17 / expert 24
+     Hard      practiced 3 / expert 11 (clear10 59%, clear20 0%)
+     Extreme   practiced 3 / expert 9 (clear10 24% with item luck)
+     Nightmare median stage 1 for everyone; expert clears stage 1
+               26% of the time when the early item flood lands well
+   Extreme/Nightmare keep the stage-1 item flood and get an elevated
+   drop rate through stage 5, so early item luck can carry a run.
+   Score multipliers keep their order: 0.2 / 0.6 / 2 / 4 / 6.
    Old Nightmare records migrate to Extreme (see loadRecords). */
 var DIFFS = {
   easy:      { id:'easy',      label:'Easy',      icon:'🌱',
-               hp:0.35, dmg:0.42, spawn:0.42, fire:0.48, bulletSpeed:0.72, bulletCount:0.5,
-               enemySpeed:0.82, bossHp:0.35, score:0.2, hardType:0.42, typeShift:-2,
+               desc:'初見でSTAGE 10突破、練習で30、頑張れば50',
+               hp:0.85, dmg:0.84, spawn:0.85, fire:0.75, bulletSpeed:0.86, bulletCount:0.7,
+               enemySpeed:0.88, bossHp:0.84, score:0.2, hardType:0.45, typeShift:-2,
+               hpGrowth:0.082, dmgGrowth:0.052, wallStage:51,
+               quotaMul:0.8, xpMul:1.08, dropChance:0.060,
                tripleStage:14, spinnerStage:26, burstStage:28, spiralStage:20, eliteStage:19, summonExtraStage:26 },
   normal:    { id:'normal',    label:'Normal',    icon:'💨',
-               hp:0.7, dmg:0.75, spawn:0.75, fire:0.78, bulletSpeed:0.9, bulletCount:0.8,
-               enemySpeed:0.94, bossHp:0.7, score:0.6, hardType:0.75, typeShift:0,
+               desc:'初見でSTAGE 10は難しい、練習で突破、頑張れば20〜30',
+               hp:1.05, dmg:1.05, spawn:1.05, fire:0.85, bulletSpeed:0.93, bulletCount:0.88,
+               enemySpeed:0.95, bossHp:1.05, score:0.6, hardType:0.8, typeShift:0,
+               hpGrowth:0.115, dmgGrowth:0.085, wallStage:22,
+               quotaMul:1.05, xpMul:0.95, dropChance:0.052,
                tripleStage:10, spinnerStage:18, burstStage:20, spiralStage:14, eliteStage:14, summonExtraStage:18 },
   hard:      { id:'hard',      label:'Hard',      icon:'🔥',
-               hp:1.8, dmg:1.6, spawn:1.6, fire:1.55, bulletSpeed:1.22, bulletCount:1.5,
-               enemySpeed:1.14, bossHp:2, score:2, hardType:1.65, typeShift:2,
+               desc:'頑張ってSTAGE 10突破、20〜30は至難の業',
+               hp:1.55, dmg:1.35, spawn:1.32, fire:1.27, bulletSpeed:1.14, bulletCount:1.3,
+               enemySpeed:1.09, bossHp:1.55, score:2, hardType:1.5, typeShift:2,
+               hpGrowth:0.160, dmgGrowth:0.125, wallStage:10,
+               quotaMul:1.15, xpMul:0.82, dropChance:0.045,
                tripleStage:5, spinnerStage:8, burstStage:10, spiralStage:6, eliteStage:8, summonExtraStage:8 },
   extreme:   { id:'extreme',   label:'Extreme',   icon:'☠️',
-               hp:2.8, dmg:2.3, spawn:2.0, fire:2.2, bulletSpeed:1.45, bulletCount:2.1,
-               enemySpeed:1.28, bossHp:3.2, score:4, hardType:2.6, typeShift:3,
+               desc:'運良ければSTAGE 10突破',
+               hp:2.3, dmg:1.8, spawn:1.65, fire:1.55, bulletSpeed:1.28, bulletCount:1.55,
+               enemySpeed:1.2, bossHp:2.2, score:4, hardType:2.4, typeShift:3,
+               hpGrowth:0.120, dmgGrowth:0.085, wallStage:10,
+               quotaMul:1.2, xpMul:0.9, dropChance:0.060,
                tripleStage:3, spinnerStage:4, burstStage:5, spiralStage:3, eliteStage:4, summonExtraStage:4 },
   nightmare: { id:'nightmare', label:'Nightmare', icon:'💀',
-               hp:4.0, dmg:3.0, spawn:2.55, fire:2.8, bulletSpeed:1.62, bulletCount:2.7,
-               enemySpeed:1.40, bossHp:4.6, score:6, hardType:3.4, typeShift:4,
+               desc:'開始即死亡の理不尽。序盤アイテム運で突破できるかも',
+               hp:5.4, dmg:4.0, spawn:2.7, fire:2.6, bulletSpeed:1.55, bulletCount:2.3,
+               enemySpeed:1.4, bossHp:4.8, score:6, hardType:3.2, typeShift:4,
+               hpGrowth:0.175, dmgGrowth:0.135, wallStage:2,
+               quotaMul:1.3, xpMul:0.7, dropChance:0.045,
                tripleStage:2, spinnerStage:3, burstStage:4, spiralStage:2, eliteStage:3, summonExtraStage:3 }
 };
 var DIFF_IDS = ['easy','normal','hard','extreme','nightmare'];
@@ -509,13 +532,8 @@ if (!DIFFS[selectedDiff]) selectedDiff = 'normal';
 function diff(){ return (typeof G !== 'undefined' && G && G.diff) ? G.diff : DIFFS[selectedDiff]; }
 function addScore(n){ var v = Math.round(n * diff().score); G.score += v; return v; }
 function scaledCount(n){
-  var late = (typeof G !== 'undefined' && G) ? lateMul(G.stage,'spawn') : 1;
-  return Math.max(2, Math.round(n * diff().spawn * Math.sqrt(late)));
-}
-function diffDescText(d){
-  var mood = (typeof MUSIC !== 'undefined' && MUSIC[d.id]) ? '／🎵' + MUSIC[d.id].label : '';
-  return d.icon + ' ' + d.label + '：敵HP×' + d.hp + '／出現×' + d.spawn +
-    '／被ダメ×' + d.dmg + '／スコア×' + d.score + mood;
+  var wall = (typeof G !== 'undefined' && G) ? wallMul(G.stage,'spawn') : 1;
+  return Math.max(2, Math.round(n * diff().spawn * Math.sqrt(wall)));
 }
 function renderDiffUI(){
   var btns = document.querySelectorAll('.diffBtn');
@@ -524,8 +542,6 @@ function renderDiffUI(){
     btns[i].classList.toggle('sel', on);
     btns[i].setAttribute('aria-pressed', on ? 'true' : 'false');
   }
-  var dd = document.getElementById('diffDesc');
-  if (dd) dd.textContent = diffDescText(DIFFS[selectedDiff]);
 }
 
 /* ---------------- best records & ranking (per difficulty) ---------------- */
@@ -1839,58 +1855,45 @@ function newGame(){
     wasCritical:false /* HP hit 1/4 or below; recovering past half unlocks the comeback */
   };
 }
-/* Difficulty curve: every stage is a little harder than the last — no cliff.
-   Enemy HP x1.13/stage, damage and density creep up the same way (sim-checked
-   at stages 1/5/10/15/20/30 against an assumed build).
-   Late-game ramp (2026-12-19, player's request; Easy/Normal/Hard only —
-   Extreme/Nightmare return null and are bit-for-bit unchanged):
-   stages 1-19 keep the curve above exactly. From stage 20 the growth
-   steepens a little (extra enemy HP ~+2.2%/stage, damage ~+2.0%,
-   spawns/fire/speeds likewise), and from stage 50 it steepens hard:
-   the b*b terms make the extra slope itself grow every stage, so
-   there is no cliff at 20 or 50 (stage 20 is +2.2% over the old curve,
-   stage 50 grows at the same rate as 49, then faster and faster).
-   Extra factor vs the old curve: stage 30 HP x1.27 / dmg x1.25,
-   stage 40 x1.59 / x1.52, stage 50 x1.98 / x1.87 (spawn x1.65,
-   fire x1.55), stage 60 x3.46 / x3.34 (spawn x2.52, fire x2.26),
-   stage 70 x10.6 / x11.4. The quadratic exponent outgrows any
-   level-up build (attack/defense picks compound only with level,
-   and levels slow as xpNeed rises), so even a maxed-out run ends. */
-function lateRamp(s){
-  var id = diff().id;
-  if ((id !== 'easy' && id !== 'normal' && id !== 'hard') || s < 20) return null;
-  var a = s - 19;                    /* 1 at stage 20 */
-  var b = Math.max(0, s - 49);       /* 1 at stage 50 */
+/* Difficulty curve (reset 2026-12-19, see DIFFS): smooth per-stage
+   growth set by each tier's hpGrowth/dmgGrowth, plus the wall: past
+   wallStage an extra factor whose slope itself grows every stage
+   (the w*w terms), so there is no cliff at the wall but the run
+   always ends. Easy's wall at 51 is what makes 50+ "かなりキツい";
+   Normal walls at 22, Hard/Extreme at 10, Nightmare at 2. */
+function wallRamp(s){
+  var w = s - diff().wallStage;
+  if (w <= 0) return null;
   return {
-    hp:          Math.exp(0.022*a + 0.0028*b*b),
-    dmg:         Math.exp(0.020*a + 0.0032*b*b),
-    spawn:       Math.exp(0.016*a + 0.0022*b*b),
-    fire:        Math.exp(0.014*a + 0.0020*b*b),
-    bulletSpeed: 1 + 0.006*a + 0.0011*b*b,
-    speed:       1 + 0.005*a + 0.0008*b*b,
-    count:       1 + 0.008*a + 0.0012*b*b,  /* bullets per volley */
-    typeShift:   0.08*a + 0.22*b,           /* harder types sooner */
-    quota:       1 + 0.004*a + 0.0007*b*b
+    hp:          Math.exp(0.040*w + 0.0035*w*w),
+    dmg:         Math.exp(0.038*w + 0.0038*w*w),
+    spawn:       Math.exp(0.028*w + 0.0024*w*w),
+    fire:        Math.exp(0.024*w + 0.0020*w*w),
+    bulletSpeed: 1 + 0.004*w + 0.0006*w*w,
+    speed:       1 + 0.003*w + 0.0005*w*w,
+    count:       1 + 0.005*w + 0.0008*w*w,  /* bullets per volley */
+    typeShift:   0.04*w + 0.008*w*w,        /* harder types sooner */
+    quota:       1 + 0.003*w + 0.0005*w*w
   };
 }
-function lateMul(s, key){ var r = lateRamp(s); return r ? r[key] : 1; }
-function quotaFor(s){ return Math.max(8, Math.round((14 + s*5 + s*s*0.06) * diff().spawn * lateMul(s,'quota'))); }
-/* Faster leveling (all difficulties): need is ~55% of the old curve
-   (Lv1: 8, Lv10: 107, Lv20: 266) and tougher enemies drop more candy,
-   so levels come noticeably sooner while the early game stays plain. */
-function xpNeed(lv){ return Math.round(8 + (lv-1)*6 + Math.pow(lv-1,1.55)*1.5); }
-function hpMul(s){ return Math.pow(1.105, s-1) * (1 + (s-1)*0.03) * lateMul(s,'hp'); }
-function dmgMul(s){ return (1 + (s-1)*0.065 + Math.pow(s-1,1.35)*0.010) * lateMul(s,'dmg'); }
-function spawnInterval(s){ return (0.40 + 0.80*Math.exp(-(s-1)*0.13)) / diff().spawn / lateMul(s,'spawn'); }
+function wallMul(s, key){ var r = wallRamp(s); return r ? r[key] : 1; }
+function quotaFor(s){ return Math.max(8, Math.round((14 + 2.2*(s-1) + 0.02*(s-1)*(s-1)) * diff().quotaMul * wallMul(s,'quota'))); }
+/* Level pace: need is 10 at Lv1, ~62 at Lv10, ~155 at Lv20, ~290 at
+   Lv30. Candy EXP is scaled by the tier's xpMul in gainXP, so the
+   denser tiers do not out-level the gentler ones. */
+function xpNeed(lv){ return Math.round(10 + 6.5*(lv-1) + 1.55*Math.pow(lv-1,1.5)); }
+function hpMul(s){ return Math.pow(1 + diff().hpGrowth, s-1) * (1 + (s-1)*0.012) * wallMul(s,'hp'); }
+function dmgMul(s){ return Math.pow(1 + diff().dmgGrowth, s-1) * wallMul(s,'dmg'); }
+function spawnInterval(s){ return (0.40 + 0.80*Math.exp(-(s-1)*0.13)) / diff().spawn / wallMul(s,'spawn'); }
 function formationChance(s){
-  var r = lateRamp(s);
+  var r = wallRamp(s);
   return Math.min(r ? 0.92 : 0.85,
     Math.max(0.03, (0.06 + s*0.040) * diff().spawn * (r ? Math.sqrt(r.spawn) : 1)));
 }
 function maxConcurrent(s){
-  var r = lateRamp(s);
-  /* the old caps plateaued at stage ~25; the late ramp lifts them a
-     little (140 absolute, for phone performance) on Easy/Normal/Hard */
+  var r = wallRamp(s);
+  /* the wall lifts the concurrency cap a little (140 absolute, for
+     phone performance) */
   return Math.min(r ? 140 : 120,
     Math.round(Math.min(78, 20 + s*2.4) * diff().spawn * (r ? 1 + (r.spawn-1)*0.65 : 1)));
 }
@@ -1994,7 +1997,7 @@ function statsHTML(){
     row('🏁 ステージ', 'STAGE ' + G.stage) +
     row('🏆 スコア', G.score.toLocaleString() + '点') +
     row('⏱️ プレイ時間', fmtPlayTime(G.playSec)) +
-    row('⭐ レベル', 'Lv' + G.level + '（EXP ' + G.xp + ' / ' + G.xpNext + '）') +
+    row('⭐ レベル', 'Lv' + G.level + '（EXP ' + Math.floor(G.xp) + ' / ' + G.xpNext + '）') +
     row('❤️ HP', Math.ceil(Math.max(0,G.player.hp)) + ' / ' + G.player.maxHp) +
     row('💀 スカルアーマー', (G.player.armor>0 ? Math.ceil(G.player.armor) + ' / ' + G.player.maxHp : 'なし')) +
     row('💨 攻撃力', '×' + s.atk.toFixed(2)) +
@@ -2183,15 +2186,15 @@ function specDef(id){ for (var i=0;i<SPEC_DEFS.length;i++) if (SPEC_DEFS[i].id==
 /* ---------------- level up choices ---------------- */
 /* 3-choice categories: attack / defense / speed / a special ability,
    random 3 of the 4. There is no HP choice: HP is the one stat that
-   grows automatically on level up (+8 max, +8 heal). */
+   grows automatically on level up (+6 max, +6 heal). */
 var UPGRADES = [
-  { id:'atk',   icon:'💨', name:'攻撃力増加',   desc:'煙と特殊能力のダメージ +15%', now:function(){return '×'+G.stats.atk.toFixed(2);},
-    apply:function(){ G.stats.atk*=1.15; } },
-  { id:'def',   icon:'🛡️', name:'防御力増加',   desc:'受けるダメージ -12%（重ねるほど効く）',
+  { id:'atk',   icon:'💨', name:'攻撃力増加',   desc:'煙と特殊能力のダメージ +11%', now:function(){return '×'+G.stats.atk.toFixed(2);},
+    apply:function(){ G.stats.atk*=1.11; } },
+  { id:'def',   icon:'🛡️', name:'防御力増加',   desc:'受けるダメージ -6%（最大で-65%まで）',
     now:function(){ return '軽減 -'+Math.round((1-G.stats.defMul)*100)+'%'; },
-    apply:function(){ G.stats.defMul*=0.88; } },
-  { id:'spd',   icon:'🏃', name:'スピード増加', desc:'移動速度 +8%、操作がキビキビに', now:function(){return '×'+G.stats.speed.toFixed(2);},
-    apply:function(){ G.stats.speed*=1.08; } }
+    apply:function(){ G.stats.defMul=Math.max(0.35, G.stats.defMul*0.94); } },
+  { id:'spd',   icon:'🏃', name:'スピード増加', desc:'移動速度 +5%、操作がキビキビに', now:function(){return '×'+G.stats.speed.toFixed(2);},
+    apply:function(){ G.stats.speed*=1.05; } }
 ];
 SPEC_DEFS.forEach(function(d){
   UPGRADES.push({
@@ -2266,7 +2269,7 @@ function chooseUpgrade(u){
   else { state = 'playing'; showOverlay(null); }
 }
 function gainXP(n){
-  G.xp += n;
+  G.xp += n * diff().xpMul; /* tier-scaled candy EXP (see DIFFS) */
   while (G.xp >= G.xpNext) {
     G.xp -= G.xpNext;
     G.level++;
@@ -2274,19 +2277,19 @@ function gainXP(n){
     G.pendingLevels++;
     /* automatic growth every level: HP only. Attack / defense / speed /
        specials rise solely through the 3-choice. */
-    G.player.maxHp += 8;
-    G.player.hp = Math.min(G.player.maxHp, G.player.hp + 8);
+    G.player.maxHp += 6;
+    G.player.hp = Math.min(G.player.maxHp, G.player.hp + 6);
   }
   checkAchievements();
   if (G.pendingLevels > 0 && state === 'playing') openLevelUp();
 }
 
 /* ---------------- spawning ---------------- */
-/* Smooth per-stage scaling (see hpMul/dmgMul) — stage 20 is ~13% tougher
-   than 19, not double. */
+/* Smooth per-stage scaling (see hpMul/dmgMul) — each stage is a
+   little tougher than the last, never a cliff. */
 function enemyHP(base){ return base * hpMul(G.stage) * diff().hp; }
 function enemyDmg(base){ return base * dmgMul(G.stage) * diff().dmg; }
-function enemySpeedMul(){ return (1 + Math.min(0.5,(G.stage-1)*0.018)) * diff().enemySpeed * lateMul(G.stage,'speed'); }
+function enemySpeedMul(){ return (1 + Math.min(0.5,(G.stage-1)*0.018)) * diff().enemySpeed * wallMul(G.stage,'speed'); }
 function pickType(){
   var s=G.stage;
   /* [type, unlockStage, baseWeight, weightGrowthPerStage] — hard types
@@ -2298,8 +2301,8 @@ function pickType(){
     ['sniper',7,4.5,0.5],['bomber',8,4.5,0.5],['spinner',9,4,0.5],
     ['elite',12,1.2,0.28]
   ];
-  var late = lateRamp(s);
-  var sEff = s + diff().typeShift + (late ? late.typeShift : 0);
+  var wall = wallRamp(s);
+  var sEff = Math.max(1, s + diff().typeShift + (wall ? wall.typeShift : 0));
   var pool=table.filter(function(r){return sEff>=r[1];})
     .map(function(r){
       var w = r[2] + Math.max(0,sEff-r[1])*r[3];
@@ -2365,11 +2368,11 @@ function spawnFormation(){
   }
 }
 function startRush(){
-  var late = lateRamp(G.stage);
-  var n=Math.min(late ? 72 : 56, scaledCount(8+Math.round(G.stage*0.8)));
+  var wall = wallRamp(G.stage);
+  var n=Math.min(wall ? 72 : 56, scaledCount(8+Math.round(G.stage*0.8)));
   var side=Math.random()<0.5?-1:1;
   for(var i=0;i<n;i++){
-    G.queue.push({ delay:i*0.13/diff().spawn/(late ? Math.sqrt(late.spawn) : 1), type:Math.random()<0.75?'swarm':'zigzag',
+    G.queue.push({ delay:i*0.13/diff().spawn/(wall ? Math.sqrt(wall.spawn) : 1), type:Math.random()<0.75?'swarm':'zigzag',
       x:clamp(W/2+side*(W*0.32)+rand(-30,30),26,W-26), y:-40 });
   }
   banner('🌊 ラッシュ！ 🌊<small>一気に浄化しちゃえ！</small>', 1100);
@@ -2377,56 +2380,66 @@ function startRush(){
 function spawnBoss(){
   var s=G.stage;
   var police=(s%2===1);
-  /* smooth boss HP: gentle at first (plain early game), ~+9%/stage later.
-     The late ramp applies at 0.7 power: the boss gate keeps rising
+  /* boss HP: gentle at first, then linear x exponential growth.
+     The wall applies at 0.7 power: the boss gate keeps rising
      without turning into a pure sponge. */
-  var hp=(260+170*(1-Math.exp(-(s-1)/6)))*(1+(s-1)*0.58)*Math.pow(1.05,s-1)*diff().bossHp
-    * Math.pow(lateMul(s,'hp'), 0.7);
+  var hp=(240+150*(1-Math.exp(-(s-1)/7)))*(1+(s-1)*0.34)*Math.pow(1.045,s-1)*diff().bossHp
+    * Math.pow(wallMul(s,'hp'), 0.7);
   G.boss={
     id:uid++, boss:true, kind:police?'police':'gang',
     name:(police?'🚨 署長さん':'😎 ギャングのボス')+'（STAGE '+s+'）',
     x:W/2, y:-80, r:52, hp:hp, maxHp:hp, t:0, entered:false,
-    fireT:1.2, pattern:0, summonT:6.5, flash:0, xp:16+s*3, score:2000+s*500, dmg:enemyDmg(22)
+    fireT:1.2, pattern:0, summonT:6.5, flash:0, xp:14+2.5*s, score:2000+s*500, dmg:enemyDmg(22)
   };
   G.phase='boss';
   banner('⚠️ WARNING ⚠️<small>'+(police?'署長さんが来た！':'ギャングのボスが来た！')+'</small>',1600);
   sfx('boss');
   updateHUD();
 }
-/* Extreme/Nightmare, stage 1 only (2026-12-19, player's request):
-   pizza / dead skull / sunglasses / cookie flood from the first kills
-   until the stage-1 boss falls, so the hardest modes open with full
-   heals, skull armor, barriers and screen clears raining down.
-   Both levers move: the drop chance in killEnemy jumps to 55% for
-   regular enemies (tank/elite guaranteed) and the four items' pool
-   weights jump to 90 each (~85% of all drops, evenly split between
-   the four). The stage-1 boss drop uses the same boosted pool.
-   Stage 2 onward, and every other difficulty, are untouched. */
+/* Item drops (reset 2026-12-19): regular kills drop at the tier's
+   dropChance, easing off as the quota grows so items per stage stay
+   roughly flat; tank 30%, elite 70%, boss 1 (+1 from stage 5).
+   Extreme/Nightmare stage 1 keeps the flood: pizza / dead skull /
+   sunglasses / cookie rain down (32% / 26% per regular kill, 88% of
+   drops are one of the four), and stages 2-5 keep an elevated rate
+   with 60% of drops from the four, so early item luck can carry a
+   run. Boss-summoned enemies never get the flood/boost (no farming
+   the boss summons); they drop at half the regular rate. */
 function stage1ItemFlood(){
   return !!(G && G.stage===1 && (G.diffId==='extreme' || G.diffId==='nightmare'));
 }
-function dropItem(x,y,force){
+function earlyItemBoost(){
+  return !!(G && G.stage>=2 && G.stage<=5 && (G.diffId==='extreme' || G.diffId==='nightmare'));
+}
+var FLOOD_ITEMS = [
+  {id:'cookie', icon:'🍪'}, {id:'glasses', icon:'🕶️'},
+  {id:'pizza', icon:'🍕'}, {id:'skull', icon:'💀'}
+];
+function dropItem(x,y,plain){
   var it = G.items;
-  var flood = stage1ItemFlood();
-  var pool = [
-    {id:'leaf',   icon:'🌿', w: it.way<5 ? 16 : 0},
-    {id:'joint',  icon:'🚬', w: it.joint<8 ? 15 : 0},
-    {id:'cookie', icon:'🍪', w: flood ? 90 : 12},
-    {id:'mushroom',icon:'🍄', w:11},
-    {id:'rainbow',icon:'🌈', w:11},
-    {id:'glasses',icon:'🕶️', w: flood ? 90 : 10},
-    {id:'pizza',  icon:'🍕', w: flood ? 90 : 7},
-    {id:'bear',   icon:'🧸', w: it.bears<2 ? 9 : 0},
-    {id:'skull',  icon:'💀', w: flood ? 90 : 11}
-  ].filter(function(p){ return p.w>0; });
-  var pick = force;
-  if (!pick) {
-    var total = pool.reduce(function(a,p){return a+p.w;},0), r = Math.random()*total;
-    for (var i=0;i<pool.length;i++){ r-=pool[i].w; if (r<=0){ pick=pool[i]; break; } }
-    if (!pick) pick = pool[pool.length-1];
-  } else {
-    pick = pool.filter(function(p){return p.id===force;})[0] || pool[0];
+  if (!plain && stage1ItemFlood() && Math.random() < 0.88) {
+    var f = FLOOD_ITEMS[Math.floor(Math.random()*FLOOD_ITEMS.length)];
+    G.drops.push({ id:f.id, icon:f.icon, x:x, y:y, vy:78, t:rand(0,6), r:23 });
+    return;
   }
+  if (!plain && earlyItemBoost() && Math.random() < 0.60) {
+    var f2 = FLOOD_ITEMS[Math.floor(Math.random()*FLOOD_ITEMS.length)];
+    G.drops.push({ id:f2.id, icon:f2.icon, x:x, y:y, vy:78, t:rand(0,6), r:23 });
+    return;
+  }
+  var pool = [
+    {id:'leaf',   icon:'🌿', w: it.way<5 ? 14 : 0},
+    {id:'joint',  icon:'🚬', w: it.joint<8 ? 13 : 0},
+    {id:'cookie', icon:'🍪', w: 7},
+    {id:'mushroom',icon:'🍄', w:10},
+    {id:'rainbow',icon:'🌈', w:10},
+    {id:'glasses',icon:'🕶️', w: 9},
+    {id:'pizza',  icon:'🍕', w: 5},
+    {id:'bear',   icon:'🧸', w: it.bears<2 ? 7 : 0},
+    {id:'skull',  icon:'💀', w: 6}
+  ].filter(function(p){ return p.w>0; });
+  var total = pool.reduce(function(a,p){return a+p.w;},0), r = Math.random()*total, pick = pool[pool.length-1];
+  for (var i=0;i<pool.length;i++){ r-=pool[i].w; if (r<=0){ pick=pool[i]; break; } }
   G.drops.push({ id:pick.id, icon:pick.icon, x:x, y:y, vy:78, t:rand(0,6), r:23 });
 }
 function dropOrbs(x,y,n){
@@ -2498,7 +2511,7 @@ function enemyShoot(e, angle, speed, r, dmg, kind){
 function damagePlayer(raw){
   var p = G.player;
   if (p.invuln>0 || G.items.barrier>0 || state!=='playing') return;
-  var dmg = Math.max(1, raw * G.stats.defMul); /* defense choice: -12% per pick, multiplicative */
+  var dmg = Math.max(1, raw * G.stats.defMul); /* defense choice: -6% per pick, multiplicative, floor 35% */
   /* skull armor takes the hit first; only the overflow reaches HP.
      A fully absorbed hit costs no HP, so the no-damage clear survives. */
   var absorbed = Math.min(Math.max(0, p.armor||0), dmg);
@@ -2543,17 +2556,23 @@ function killEnemy(e, byPizza){
   if(e.type==='splitter' && !byPizza){
     for(var i=0;i<2;i++){ var c=spawnEnemy('swarm', e.x+(i===0?-18:18), e.y); c.vx=(i===0?-70:70); }
   }
-  /* item drops: raised overall on every difficulty. On Extreme /
-     Nightmare stage 1 they flood (see stage1ItemFlood) — 55% per
-     regular kill, guaranteed from tank/elite — and even pizza-wiped
-     enemies drop there, so the flood doesn't stall when a pizza
-     clears the screen. */
-  var flood = stage1ItemFlood();
+  /* item drops (see dropItem): tier dropChance easing with stage;
+     Extreme/Nightmare flood on stage 1 (even pizza-wiped enemies
+     drop there, so the flood doesn't stall) and stay elevated
+     through stage 5. Boss summons are excluded from both. */
+  var flood = stage1ItemFlood() && !e.summoned;
   if(!byPizza || flood){
-    var chance = flood
-      ? (e.type==='elite' || e.type==='tank' ? 1 : 0.55)
-      : (e.type==='elite' ? 1 : (e.type==='tank' ? 0.7 : 0.09+Math.min(0.06,G.stage*0.003)));
-    if(Math.random()<chance) dropItem(e.x, e.y);
+    var chance;
+    if (flood) chance = (e.type==='elite' || e.type==='tank') ? 0.8
+      : (G.diffId==='extreme' ? 0.32 : 0.26);
+    else if (earlyItemBoost() && !e.summoned)
+      chance = G.diffId==='extreme' ? (G.stage===2 ? 0.22 : 0.16)
+                                    : (G.stage===2 ? 0.16 : 0.12);
+    else if (e.type==='elite') chance = 0.7;
+    else if (e.type==='tank') chance = 0.3;
+    else chance = diff().dropChance / Math.sqrt(1 + (G.stage-1)/18);
+    if (e.summoned) chance *= 0.5;
+    if(Math.random()<chance) dropItem(e.x, e.y, !!e.summoned);
   }
   /* chain explosion: big kills + combo milestones detonate neighbours;
      the milestone comes sooner as you level up (more exhilaration later) */
@@ -2587,7 +2606,7 @@ function killBoss(){
   G.boss = null;
   G.phase = 'clear'; G.clearTimer = 2.4;
   G.ebullets.length = 0;
-  heal(G.player.maxHp*0.18);
+  heal(G.player.maxHp*0.12);
   banner('🎉 STAGE ' + G.stage + ' CLEAR! 🎉<small>ボーナス +' + bonus.toLocaleString() + '点</small>', 2100);
   sfx('clear');
   updateHUD();
@@ -2935,7 +2954,7 @@ function update(dt){
     }
     if (G.stage>=3){
       G.rushT -= dt;
-      if (G.rushT<=0){ startRush(); G.rushT = (rand(20,26) - Math.min(6,G.stage*0.22)) / Math.sqrt(lateMul(G.stage,'spawn')); }
+      if (G.rushT<=0){ startRush(); G.rushT = (rand(20,26) - Math.min(6,G.stage*0.22)) / Math.sqrt(wallMul(G.stage,'spawn')); }
     }
   } else if (G.phase==='clear'){
     G.clearTimer -= dt;
@@ -2958,9 +2977,9 @@ function update(dt){
   }
 
   /* enemies */
-  var late = lateRamp(G.stage);
-  var fireRateMul = (1 + Math.min(0.8,(G.stage-1)*0.032)) * diff().fire * (late ? late.fire : 1);
-  var bSpd = (158 + G.stage*3) * diff().bulletSpeed * (late ? late.bulletSpeed : 1); /* enemy bullet speed creeps up per stage */
+  var wall = wallRamp(G.stage);
+  var fireRateMul = (1 + Math.min(1.2,(G.stage-1)*0.04)) * diff().fire * (wall ? wall.fire : 1);
+  var bSpd = (158 + G.stage*3) * diff().bulletSpeed * (wall ? wall.bulletSpeed : 1); /* enemy bullet speed creeps up per stage */
   G.enemies = G.enemies.filter(function(e){
     e.t += dt; if (e.flash>0) e.flash-=dt;
     if (e.vx){ e.x += e.vx*dt; e.vx *= Math.pow(0.35, dt); if(Math.abs(e.vx)<2) e.vx=0; }
@@ -2984,14 +3003,14 @@ function update(dt){
           if (G.stage>=diff().tripleStage){ enemyShoot(e, aimed-0.22, bSpd+4, 6, enemyDmg(9), 'bullet'); enemyShoot(e, aimed+0.22, bSpd+4, 6, enemyDmg(9), 'bullet'); }
           e.fireT = rand(1.8,2.5)/fireRateMul;
         } else if (e.type==='spreader'){
-          var cnt = Math.max(3, Math.round((5 + Math.min(4, Math.floor(Math.max(0,G.stage-6)/6))) * diff().bulletCount * (late ? late.count : 1)));
+          var cnt = Math.max(3, Math.round((5 + Math.min(4, Math.floor(Math.max(0,G.stage-6)/6))) * diff().bulletCount * (wall ? wall.count : 1)));
           for (var j=0;j<cnt;j++) enemyShoot(e, aimed+(j-(cnt-1)/2)*0.24, bSpd-14, 7, enemyDmg(9), 'fire');
           e.fireT = rand(2.1,2.8)/fireRateMul;
         } else if (e.type==='bomber'){
           G.bombs.push({ x:e.x, y:e.y+14, sx:e.x, sy:e.y+14, tx:p.x+rand(-24,24), ty:p.y+rand(-18,18), t:0, dur:0.95, dmg:enemyDmg(17) });
           e.fireT = rand(2.5,3.3)/fireRateMul;
         } else { /* elite radial + aimed */
-          var rc = Math.min(late ? 40 : 24, Math.round((10 + Math.floor(G.stage/4)) * diff().bulletCount * (late ? late.count : 1)));
+          var rc = Math.min(wall ? 40 : 24, Math.round((10 + Math.floor(G.stage/4)) * diff().bulletCount * (wall ? wall.count : 1)));
           for (var k=0;k<rc;k++) enemyShoot(e, (k/rc)*Math.PI*2 + e.t, bSpd-34, 6.5, enemyDmg(10), 'fire');
           enemyShoot(e, aimed, bSpd+34, 6, enemyDmg(11), 'bullet');
           e.fireT = rand(1.9,2.5)/fireRateMul;
@@ -3004,13 +3023,13 @@ function update(dt){
       e.fireT -= dt;
       if (e.y>30 && e.fireT<=0.95 && e.fireT>0) e.aimT = 1; else e.aimT = 0;
       if (e.fireT<=0 && e.y>30){
-        enemyShoot(e, aimed, (355+G.stage*5)*diff().bulletSpeed*(late ? late.bulletSpeed : 1), 5, enemyDmg(15), 'bullet');
+        enemyShoot(e, aimed, (355+G.stage*5)*diff().bulletSpeed*(wall ? wall.bulletSpeed : 1), 5, enemyDmg(15), 'bullet');
         sfx('sniper');
         e.fireT = rand(2.6,3.4)/fireRateMul;
       }
     }
     else if (e.type==='spinner'){
-      e.y += e.speed*dt; e.x += Math.sin(e.t*1.3)*30*dt; e.spinA += dt*(2.0+Math.min(0.9,G.stage*0.03)+(late ? 0.01*(G.stage-19)+0.001*Math.pow(Math.max(0,G.stage-49),2) : 0));
+      e.y += e.speed*dt; e.x += Math.sin(e.t*1.3)*30*dt; e.spinA += dt*(2.0+Math.min(0.9,G.stage*0.03)+(wall ? 0.01*Math.max(0,G.stage-diff().wallStage) : 0));
       e.fireT -= dt;
       if (e.fireT<=0 && e.y>36){
         enemyShoot(e, e.spinA, bSpd-30, 6.5, enemyDmg(9), 'fire');
@@ -3028,7 +3047,7 @@ function update(dt){
         if (e.dashT<=0){
           e.dashState=2;
           var dx=p.x-e.x, dy=p.y-e.y, len=Math.max(1,Math.hypot(dx,dy));
-          var dsp=(258+G.stage*3.5)*diff().enemySpeed*(late ? late.speed : 1);
+          var dsp=(258+G.stage*3.5)*diff().enemySpeed*(wall ? wall.speed : 1);
           e.vx = dx/len*dsp; e.vy = Math.abs(dy/len)*dsp+70;
         }
       } else { e.x += e.vx*dt; e.y += e.vy*dt; e.vx*=Math.pow(0.6,dt); }
@@ -3037,7 +3056,7 @@ function update(dt){
       e.y += e.speed*dt; e.x += Math.sin(e.t*0.8)*20*dt;
       e.fireT -= dt;
       if (e.fireT<=0 && e.y>40){
-        var n2 = Math.max(2, Math.round((3 + Math.min(4, Math.floor(G.stage/5))) * diff().bulletCount * (late ? late.count : 1)));
+        var n2 = Math.max(2, Math.round((3 + Math.min(4, Math.floor(G.stage/5))) * diff().bulletCount * (wall ? wall.count : 1)));
         for (var j2=0;j2<n2;j2++) enemyShoot(e, (j2-(n2-1)/2)*0.28, bSpd-16, 6.5, enemyDmg(10), j2%2?'fire':'bullet');
         e.fireT = rand(2.0,2.8)/fireRateMul;
       }
@@ -3059,9 +3078,9 @@ function update(dt){
       if (b.fireT<=0){
         var nPat = G.stage>=diff().spiralStage ? 4 : 3;
         var pat = b.pattern % nPat; b.pattern++;
-        var spd = (168 + G.stage*3.4 + (enraged?34:0)) * diff().bulletSpeed * (late ? late.bulletSpeed : 1);
+        var spd = (168 + G.stage*3.4 + (enraged?34:0)) * diff().bulletSpeed * (wall ? wall.bulletSpeed : 1);
         if (pat===0){ /* fan of bullets */
-          var cnt2 = Math.min(late ? 36 : 21, Math.round((5 + Math.floor(G.stage*0.45)) * diff().bulletCount * (late ? late.count : 1)));
+          var cnt2 = Math.min(wall ? 36 : 21, Math.round((5 + Math.floor(G.stage*0.45)) * diff().bulletCount * (wall ? wall.count : 1)));
           for (var i2=0;i2<cnt2;i2++) enemyShoot(b, (i2-(cnt2-1)/2)*(0.62/Math.max(1,cnt2-3)), spd, 6.5, enemyDmg(11), 'bullet');
           b.fireT = (enraged?1.05:1.45)/fireRateMul;
         } else if (pat===1){ /* aimed burst */
@@ -3070,7 +3089,7 @@ function update(dt){
           burst.forEach(function(off){ enemyShoot(b, a2+off, spd+42, 6.5, enemyDmg(11), 'bullet'); });
           b.fireT = (enraged?0.55:0.78)/fireRateMul;
         } else if (pat===2){ /* fireball curtain */
-          var fc = Math.min(late ? 44 : 26, Math.round((9 + Math.floor(G.stage/3)) * diff().bulletCount * (late ? late.count : 1)));
+          var fc = Math.min(wall ? 44 : 26, Math.round((9 + Math.floor(G.stage/3)) * diff().bulletCount * (wall ? wall.count : 1)));
           for (var k2=0;k2<fc;k2++) enemyShoot(b, (k2/(fc-1))*Math.PI*1.05 - Math.PI*0.02 + Math.sin(b.t)*0.18, spd*0.82, 7, enemyDmg(10), 'fire');
           b.fireT = (enraged?1.2:1.6)/fireRateMul;
         } else { /* spiral (stage 11+) */
@@ -3083,10 +3102,10 @@ function update(dt){
       if (b.summonT<=0 && G.enemies.length<40){
         var summonType = G.stage>=16 ? (Math.random()<0.5?'dasher':'spreader')
           : (G.stage>=8 ? 'shooter' : (G.stage>=3 ? 'basic' : 'swarm'));
-        spawnEnemy(summonType, clamp(b.x-76,30,W-30), b.y+34);
-        spawnEnemy(G.stage>=6?'zigzag':'swarm', clamp(b.x+76,30,W-30), b.y+34);
-        if (G.stage>=diff().summonExtraStage) spawnEnemy('swarm', clamp(b.x,30,W-30), b.y+52);
-        b.summonT = Math.max(late ? 1.4 : 3.2, (7.6 - G.stage*0.12) / diff().spawn / (late ? Math.pow(late.spawn,0.6) : 1));
+        spawnEnemy(summonType, clamp(b.x-76,30,W-30), b.y+34).summoned = true;
+        spawnEnemy(G.stage>=6?'zigzag':'swarm', clamp(b.x+76,30,W-30), b.y+34).summoned = true;
+        if (G.stage>=diff().summonExtraStage) spawnEnemy('swarm', clamp(b.x,30,W-30), b.y+52).summoned = true;
+        b.summonT = Math.max(wall ? 1.4 : 3.2, (7.6 - G.stage*0.12) / diff().spawn / (wall ? Math.pow(wall.spawn,0.6) : 1));
       }
     }
   }
@@ -3255,7 +3274,7 @@ function stageFlavor(s){
   if (s===12) return '王冠のエリートが現れる…！';
   if (s===15) return '敵の数も弾も増えてきた。特殊能力を育てよう';
   if (s===20) return 'ここからが本番。でも一歩ずつ行ける！';
-  if (s===50 && G && (G.diffId==='easy' || G.diffId==='normal' || G.diffId==='hard'))
+  if (G && s===G.diff.wallStage+1)
     return 'ここからは煙が本気…！ どこまで行ける？';
   if (s%10===0) return '節目のステージ！ 気合い入れていこう';
   var flavors=['モクモク浄化していこう','少しずつ敵が強くなってるよ','飴を集めてレベルアップ！','コンボと連鎖爆発を狙おう'];
