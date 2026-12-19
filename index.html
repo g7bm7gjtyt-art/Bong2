@@ -43,6 +43,14 @@
   /* HP bar: full width, left edge to right edge, big and thick */
   #hpBar { height:38px; border-width:3px; border-radius:19px; box-shadow:0 2px 10px rgba(0,0,0,.55); }
   #hpFill { background:linear-gradient(90deg,#ff4d6d,#ffb84d 45%,#7dff6a 78%); background-size:min(504px,calc(100vw - 16px)) 100%; }
+  /* Skull armor gauge: directly under HP, about half its thickness, blue */
+  #armorBarWrap { display:flex; align-items:center; gap:6px; margin-top:5px; opacity:.38; transition:opacity .2s; }
+  #armorBarWrap.on { opacity:1; }
+  #armorMark { font-size:17px; line-height:1; flex:none; filter:drop-shadow(0 1px 3px #000); }
+  #armorBar { flex:1; height:19px; border-radius:10px; background:rgba(0,0,0,.55); border:2px solid rgba(125,211,252,.85); overflow:hidden; position:relative; box-shadow:0 2px 8px rgba(0,0,0,.5); }
+  #armorBarWrap.on #armorBar { box-shadow:0 0 12px 2px rgba(56,189,248,.65), 0 2px 8px rgba(0,0,0,.5); }
+  #armorFill { height:100%; width:0%; border-radius:7px; background:linear-gradient(90deg,#0369a1,#38bdf8 55%,#bae6fd); transition:width .15s ease; }
+  #armorText { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:800; letter-spacing:.04em; text-shadow:0 1px 3px #000; white-space:nowrap; }
   #xpBar { height:15px; }
   #xpFill { background:linear-gradient(90deg,#37e6ff,#b06bff,#ff6bd5); width:0%; }
   #hpText { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:18px; font-weight:800; letter-spacing:.03em; text-shadow:0 1px 3px #000; }
@@ -61,7 +69,7 @@
     to   { box-shadow:0 0 26px 8px rgba(255,46,99,.95); filter:brightness(1.18); }
   }
   #hpAlert {
-    position:absolute; left:0; right:0; top:calc(env(safe-area-inset-top,0px) + 106px);
+    position:absolute; left:0; right:0; top:calc(env(safe-area-inset-top,0px) + 132px);
     text-align:center; z-index:7; pointer-events:none; padding:0 12px;
     font-size:30px; font-weight:800; letter-spacing:.04em;
     opacity:0; transform:scale(.75); transition:opacity .15s, transform .15s;
@@ -70,6 +78,7 @@
   #hpAlert.warn { color:#ffb84d; text-shadow:0 2px 0 #7a3a00, 0 4px 16px rgba(0,0,0,.7); }
   #hpAlert.danger { color:#ff5c7a; font-size:34px; text-shadow:0 2px 0 #6e0020, 0 0 22px rgba(255,46,99,.85), 0 4px 16px rgba(0,0,0,.7); }
   #scoreBox { text-align:right; font-weight:800; text-shadow:0 2px 4px #000; line-height:1.2; }
+  #diffText { font-size:13px; letter-spacing:.03em; }
   #stageText { font-size:15px; color:#ffe66d; }
   #scoreText { font-size:19px; }
   .hudBtn {
@@ -92,7 +101,7 @@
   #banner.show { opacity:1; transform:scale(1); }
   #banner small { display:block; font-size:16px; color:#ffe66d; margin-top:4px; }
   #toast {
-    position:absolute; left:50%; bottom:19%; transform:translateX(-50%) translateY(8px); z-index:6; pointer-events:none;
+    position:absolute; left:50%; bottom:19%; transform:translateX(-50%) translateY(8px); z-index:40; pointer-events:none;
     background:rgba(25,5,55,.85); border:2px solid #ffe66d; color:#fff; font-weight:800; font-size:15px;
     border-radius:999px; padding:7px 16px; opacity:0; transition:opacity .15s, transform .15s; white-space:nowrap;
     max-width:94%; overflow:hidden; text-overflow:ellipsis;
@@ -160,13 +169,13 @@
   .lvNote b { color:#37e6ff; }
 
   /* difficulty selector (title) */
-  #diffRow { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-bottom:8px; }
+  #diffRow { display:grid; grid-template-columns:repeat(5,1fr); gap:6px; margin-bottom:8px; }
   .diffBtn {
     min-height:56px; border-radius:16px; cursor:pointer; font-family:inherit; color:#fff;
     background:rgba(255,255,255,.10); border:2px solid rgba(255,255,255,.45);
-    font-size:13px; font-weight:800; line-height:1.25; padding:6px 2px;
+    font-size:11.5px; font-weight:800; line-height:1.25; padding:6px 0; letter-spacing:-.02em;
   }
-  .diffBtn .dic { display:block; font-size:20px; }
+  .diffBtn .dic { display:block; font-size:19px; }
   .diffBtn.sel {
     background:linear-gradient(120deg,#7dff6a,#37e6ff,#ff6bd5); color:#2b0f54;
     border-color:#ffe66d; box-shadow:0 0 0 2px rgba(255,230,109,.55), 0 6px 16px rgba(0,0,0,.45);
@@ -221,7 +230,7 @@
   .rankIn { text-align:center; font-size:17px; font-weight:800; color:#ffe66d; margin-top:10px; text-shadow:0 2px 8px #000; }
   /* achievements */
   #achPopup {
-    position:absolute; left:50%; top:calc(env(safe-area-inset-top,0px) + 122px); z-index:30;
+    position:absolute; left:50%; top:calc(env(safe-area-inset-top,0px) + 150px); z-index:30;
     width:min(92%,420px); transform:translateX(-50%) translateY(-18px) scale(.92);
     display:flex; align-items:center; gap:12px; pointer-events:none;
     background:linear-gradient(120deg,rgba(74,20,140,.96),rgba(160,20,110,.94));
@@ -235,6 +244,8 @@
   #achPopup .aname { font-size:19px; font-weight:800; line-height:1.25; }
   #achPopup .adesc { font-size:12.5px; opacity:.95; line-height:1.35; }
   #achCount { text-align:center; font-weight:800; color:#ffe66d; font-size:16px; margin:4px 0 12px; }
+  .achCat { font-size:15px; font-weight:800; color:#ff9de2; margin:18px 0 8px; letter-spacing:.05em; }
+  .achCat:first-child { margin-top:2px; }
   .achRow {
     display:flex; gap:11px; align-items:flex-start; padding:10px 12px; margin-bottom:8px;
     background:rgba(255,255,255,.07); border:1.5px solid rgba(255,255,255,.25); border-radius:15px;
@@ -264,6 +275,7 @@
 
   <div id="hud" style="display:none">
     <div class="bar" id="hpBar"><div id="hpFill"></div><div id="hpText"></div></div>
+    <div id="armorBarWrap"><div id="armorMark">💀</div><div id="armorBar"><div id="armorFill"></div><div id="armorText"></div></div></div>
     <div id="hudRow">
       <div id="bars">
         <div class="barWrap">
@@ -272,6 +284,7 @@
         </div>
       </div>
       <div id="scoreBox">
+        <div id="diffText">💨 Normal</div>
         <div id="stageText">STAGE 1</div>
         <div id="scoreText">0</div>
       </div>
@@ -323,13 +336,13 @@
       <div class="itemGrid">
         <div class="itemCard"><span class="ic">🌿</span><b>リーフ</b><br>煙が増える（最大5WAY）</div>
         <div class="itemCard"><span class="ic">🚬</span><b>ジョイント</b><br>連射＆弾速アップ</div>
-        <div class="itemCard"><span class="ic">🍪</span><b>クッキー</b><br>HPが少し回復する</div>
+        <div class="itemCard"><span class="ic">🍪</span><b>クッキー</b><br>HPが全回復する</div>
         <div class="itemCard"><span class="ic">🍄</span><b>キノコ</b><br>貫通する巨大煙弾（一定時間）</div>
         <div class="itemCard"><span class="ic">🌈</span><b>虹</b><br>レインボー煙で威力＆サイズ強化</div>
         <div class="itemCard"><span class="ic">🕶️</span><b>サングラス</b><br>バリアで完全防御（一定時間）</div>
         <div class="itemCard"><span class="ic">🍕</span><b>ピザ</b><br>Munchies! 敵弾全消去＋ザコ一掃</div>
         <div class="itemCard"><span class="ic">🧸</span><b>デッドベア</b><br>子機が一緒に攻撃（最大2体）</div>
-        <div class="itemCard"><span class="ic">💀</span><b>デッドスカル</b><br>HPが全回復する</div>
+        <div class="itemCard"><span class="ic">💀</span><b>デッドスカル</b><br>HP全回復＋スカルアーマー発動！ 最大HPと同値のアーマーがダメージを先に受け止める（重ねがけで上限まで回復）</div>
         <div class="itemCard"><span class="ic">🍬</span><b>経験値の飴</b><br>ピンク1・青5・金10。近くで吸い寄せ、磁石で遠くからも</div>
         <div class="itemCard"><span class="ic">💥</span><b>コンボ</b><br>連続撃破でスコアUP、コンボがたまると連鎖爆発！</div>
       </div>
@@ -344,6 +357,7 @@
         <button class="diffBtn" data-diff="easy" aria-pressed="false"><span class="dic">🌱</span>Easy</button>
         <button class="diffBtn" data-diff="normal" aria-pressed="false"><span class="dic">💨</span>Normal</button>
         <button class="diffBtn" data-diff="hard" aria-pressed="false"><span class="dic">🔥</span>Hard</button>
+        <button class="diffBtn" data-diff="extreme" aria-pressed="false"><span class="dic">☠️</span>Extreme</button>
         <button class="diffBtn" data-diff="nightmare" aria-pressed="false"><span class="dic">💀</span>Nightmare</button>
       </div>
       <div id="diffDesc"></div>
@@ -400,7 +414,8 @@
       <div class="panelTitle">🏅 実績</div>
       <div id="achCount"></div>
       <div id="achList"></div>
-      <p class="howto">実績はハイスコアをリセットしても消えないよ。</p>
+      <button class="resetBtn" id="achResetBtn">🗑️ 実績をリセット</button>
+      <p class="howto">実績はハイスコアをリセットしても消えないよ。実績リセットで解除と累計記録が全部消えるよ。</p>
     </div>
     <div class="footBtn">
       <button class="bigBtn" id="achCloseBtn">閉じる</button>
@@ -430,15 +445,12 @@ var memStore = {};
 function storeGet(k){ try { var v = localStorage.getItem(k); return v===null? (memStore[k]||null) : v; } catch(e){ return memStore[k]||null; } }
 function storeSet(k,v){ memStore[k]=v; try { localStorage.setItem(k,v); } catch(e){} }
 /* ---------------- difficulty modes ----------------
-   Re-spread (2026-12-19): Normal untouched; Easy one more step
-   gentler underneath it (enemy HP/spawn/damage/fire/boss HP and the
-   score multiplier scaled down again, hard enemy types rarer and
-   unlocked later, special bullet patterns and elites later, BGM
-   slower); Hard raised to the old Nightmare balance; Nightmare a
-   new, unreasonable tier above that (roughly another Hard->old
-   Nightmare step and then some: much tankier, denser, harder-hitting
-   enemies, hard types from stage 1, special patterns and elites
-   almost immediately, faster BGM) with a matching score multiplier. */
+   Five tiers (2026-12-19): Easy / Normal / Hard / Extreme / Nightmare.
+   Extreme is exactly the previous Nightmare balance; the new Nightmare
+   sits well above it (tankier, denser, faster, harder-hitting, more and
+   faster bullets, hard types and special patterns from the first stages,
+   tougher bosses, faster BGM) with a matching higher score multiplier.
+   Old Nightmare records migrate to Extreme (see loadRecords). */
 var DIFFS = {
   easy:      { id:'easy',      label:'Easy',      icon:'🌱',
                hp:0.35, dmg:0.42, spawn:0.42, fire:0.48, bulletSpeed:0.72, bulletCount:0.5,
@@ -449,23 +461,33 @@ var DIFFS = {
                enemySpeed:0.94, bossHp:0.7, score:0.6, hardType:0.75, typeShift:0, bpmAdd:-6,
                tripleStage:10, spinnerStage:18, burstStage:20, spiralStage:14, eliteStage:14, summonExtraStage:18 },
   hard:      { id:'hard',      label:'Hard',      icon:'🔥',
-               hp:1.45, dmg:1.35, spawn:1.35, fire:1.30, bulletSpeed:1.12, bulletCount:1.25,
-               enemySpeed:1.07, bossHp:1.5, score:1.6, hardType:1.35, typeShift:1, bpmAdd:6,
-               tripleStage:6, spinnerStage:10, burstStage:12, spiralStage:8, eliteStage:10, summonExtraStage:10 },
+               hp:1.8, dmg:1.6, spawn:1.6, fire:1.55, bulletSpeed:1.22, bulletCount:1.5,
+               enemySpeed:1.14, bossHp:2, score:2, hardType:1.65, typeShift:2, bpmAdd:10,
+               tripleStage:5, spinnerStage:8, burstStage:10, spiralStage:6, eliteStage:8, summonExtraStage:8 },
+  extreme:   { id:'extreme',   label:'Extreme',   icon:'☠️',
+               hp:3.2, dmg:2.6, spawn:2.3, fire:2.2, bulletSpeed:1.45, bulletCount:2.1,
+               enemySpeed:1.28, bossHp:3.6, score:4, hardType:2.6, typeShift:3, bpmAdd:18,
+               tripleStage:3, spinnerStage:4, burstStage:5, spiralStage:3, eliteStage:4, summonExtraStage:4 },
   nightmare: { id:'nightmare', label:'Nightmare', icon:'💀',
-               hp:2.4, dmg:2, spawn:1.9, fire:1.8, bulletSpeed:1.3, bulletCount:1.7,
-               enemySpeed:1.18, bossHp:2.6, score:3, hardType:2, typeShift:2, bpmAdd:14,
-               tripleStage:4, spinnerStage:6, burstStage:7, spiralStage:5, eliteStage:6, summonExtraStage:6 }
+               hp:4.6, dmg:3.4, spawn:2.9, fire:2.8, bulletSpeed:1.62, bulletCount:2.7,
+               enemySpeed:1.40, bossHp:5.2, score:6, hardType:3.4, typeShift:4, bpmAdd:26,
+               tripleStage:2, spinnerStage:3, burstStage:4, spiralStage:2, eliteStage:3, summonExtraStage:3 }
 };
-var DIFF_IDS = ['easy','normal','hard','nightmare'];
+var DIFF_IDS = ['easy','normal','hard','extreme','nightmare'];
 var selectedDiff = storeGet('bong2_diff');
+/* one-time migration: a saved 'nightmare' from the 4-tier era meant what
+   is now Extreme */
+if (!storeGet('bong2_diff5_v1')) {
+  if (selectedDiff === 'nightmare') { selectedDiff = 'extreme'; storeSet('bong2_diff', selectedDiff); }
+  storeSet('bong2_diff5_v1', '1');
+}
 if (!DIFFS[selectedDiff]) selectedDiff = 'normal';
 function diff(){ return (typeof G !== 'undefined' && G && G.diff) ? G.diff : DIFFS[selectedDiff]; }
 function addScore(n){ var v = Math.round(n * diff().score); G.score += v; return v; }
 function scaledCount(n){ return Math.max(2, Math.round(n * diff().spawn)); }
 function diffDescText(d){
   return d.icon + ' ' + d.label + '：敵HP×' + d.hp + '／出現×' + d.spawn +
-    '／被ダメージ×' + d.dmg + '／スコア×' + d.score;
+    '／被ダメ×' + d.dmg + '／スコア×' + d.score;
 }
 function renderDiffUI(){
   var btns = document.querySelectorAll('.diffBtn');
@@ -481,17 +503,26 @@ function renderDiffUI(){
 /* ---------------- best records & ranking (per difficulty) ---------------- */
 var bests = {}, rankings = {};
 DIFF_IDS.forEach(function(id){ bests[id] = { score:0, stage:0, level:0, combo:0 }; rankings[id] = []; });
-function saveRankings(){ storeSet('bong2_ranking_v2', JSON.stringify(rankings)); }
-function saveBests(){ storeSet('bong2_best_v2', JSON.stringify(bests)); }
+function saveRankings(){ storeSet('bong2_ranking_v3', JSON.stringify(rankings)); }
+function saveBests(){ storeSet('bong2_best_v3', JSON.stringify(bests)); }
 (function loadRecords(){
   var loaded = false;
   try {
-    var rawR = storeGet('bong2_ranking_v2'), rawB = storeGet('bong2_best_v2');
+    var rawR = storeGet('bong2_ranking_v3'), rawB = storeGet('bong2_best_v3');
+    var migrating = false;
+    if (!rawR && !rawB) {
+      /* 4-tier era data: its Nightmare is today's Extreme, and the new
+         Nightmare starts with no records */
+      rawR = storeGet('bong2_ranking_v2'); rawB = storeGet('bong2_best_v2');
+      migrating = !!(rawR || rawB);
+    }
     if (rawR) {
       var obj = JSON.parse(rawR);
       DIFF_IDS.forEach(function(id){
-        if (obj && Array.isArray(obj[id]))
-          rankings[id] = obj[id].filter(function(r){ return r && typeof r.score === 'number'; })
+        var srcId = (migrating && id === 'extreme') ? 'nightmare'
+                  : (migrating && id === 'nightmare') ? null : id;
+        if (srcId && obj && Array.isArray(obj[srcId]))
+          rankings[id] = obj[srcId].filter(function(r){ return r && typeof r.score === 'number'; })
             .map(function(r){ r.mode = id; return r; });
       });
       loaded = true;
@@ -499,9 +530,12 @@ function saveBests(){ storeSet('bong2_best_v2', JSON.stringify(bests)); }
     if (rawB) {
       var ob = JSON.parse(rawB);
       DIFF_IDS.forEach(function(id){
-        if (ob && ob[id]) bests[id] = { score:ob[id].score|0, stage:ob[id].stage|0, level:ob[id].level|0, combo:ob[id].combo|0 };
+        var srcId = (migrating && id === 'extreme') ? 'nightmare'
+                  : (migrating && id === 'nightmare') ? null : id;
+        if (srcId && ob && ob[srcId]) bests[id] = { score:ob[srcId].score|0, stage:ob[srcId].stage|0, level:ob[srcId].level|0, combo:ob[srcId].combo|0 };
       });
     }
+    if (migrating) { loaded = true; saveRankings(); saveBests(); }
   } catch(e){}
   if (!loaded) {
     /* migrate the pre-difficulty records into Normal */
@@ -617,75 +651,132 @@ function onResetTap(btn){
 
 
 /* ---------------- achievements ----------------
-   25 achievements. Cumulative counters (kills / boss kills / items)
-   and bests (stage / level / combo / score / per-difficulty stage /
-   special Lv) persist in localStorage; anything derivable from the
-   existing best records is unlocked retroactively on first load.
+   58 achievements in fine steps (stage / level / combo / score / kills /
+   boss / items / candy / specials / per-difficulty stage / no-damage /
+   recovery / plays / cumulative time). Cumulative counters and bests
+   persist in localStorage (bong2_ach_v2; v1 data migrates, with its
+   Nightmare stage/unlock becoming Extreme). Anything derivable from the
+   best records is unlocked retroactively only when no achievement data
+   exists yet, so an achievement reset stays reset across reloads.
    Unlocking queues a popup + fanfare; the list (title / pause) shows
-   locked/unlocked with progress. High-score reset does not erase them. */
+   locked/unlocked with progress, grouped by category. High-score reset
+   does not erase them; the achievement reset button (two-tap confirm)
+   erases unlocks and cumulative counters. */
 var ACH_DEFS = [
-  { id:'stage10', icon:'🏁', name:'前作の壁を越えて', desc:'STAGE 10に到達する', key:'stage', target:10 },
-  { id:'stage20', icon:'🌊', name:'ここからが本番', desc:'STAGE 20に到達する', key:'stage', target:20 },
-  { id:'stage30', icon:'🔥', name:'浄化の達人', desc:'STAGE 30に到達する', key:'stage', target:30 },
-  { id:'stage50', icon:'👑', name:'煙の王様', desc:'STAGE 50に到達する', key:'stage', target:50 },
-  { id:'level10', icon:'⭐', name:'育ってきたね', desc:'レベル10になる', key:'level', target:10 },
-  { id:'level20', icon:'🌟', name:'きらめくボング', desc:'レベル20になる', key:'level', target:20 },
-  { id:'level30', icon:'💫', name:'伝説の煙', desc:'レベル30になる', key:'level', target:30 },
-  { id:'combo50', icon:'💥', name:'50コンボ！', desc:'コンボを50までつなげる', key:'combo', target:50 },
-  { id:'combo100', icon:'🔥', name:'100コンボ！', desc:'コンボを100までつなげる', key:'combo', target:100 },
-  { id:'combo200', icon:'🌈', name:'200コンボ！！', desc:'コンボを200までつなげる', key:'combo', target:200 },
-  { id:'score50k', icon:'🏆', name:'スコア5万点', desc:'1プレイで50,000点を取る', key:'score', target:50000 },
-  { id:'score200k', icon:'🥇', name:'スコア20万点', desc:'1プレイで200,000点を取る', key:'score', target:200000 },
-  { id:'score500k', icon:'💎', name:'スコア50万点', desc:'1プレイで500,000点を取る', key:'score', target:500000 },
-  { id:'kills100', icon:'🌿', name:'浄化デビュー', desc:'敵を累計100体浄化する', key:'kills', target:100 },
+  { cat:'🏁 ステージ到達', id:'stage5', icon:'🌱', name:'冒険のはじまり', desc:'STAGE 5に到達する', key:'bestStage', target:5 },
+  { id:'stage10', icon:'🏁', name:'前作の壁を越えて', desc:'STAGE 10に到達する', key:'bestStage', target:10 },
+  { id:'stage15', icon:'🌿', name:'煙の向こう側', desc:'STAGE 15に到達する', key:'bestStage', target:15 },
+  { id:'stage20', icon:'🌊', name:'ここからが本番', desc:'STAGE 20に到達する', key:'bestStage', target:20 },
+  { id:'stage30', icon:'🔥', name:'浄化の達人', desc:'STAGE 30に到達する', key:'bestStage', target:30 },
+  { id:'stage50', icon:'👑', name:'煙の王様', desc:'STAGE 50に到達する', key:'bestStage', target:50 },
+  { cat:'⭐ レベル', id:'level5', icon:'✨', name:'ちょっと育った', desc:'レベル5になる', key:'bestLevel', target:5 },
+  { id:'level10', icon:'⭐', name:'育ってきたね', desc:'レベル10になる', key:'bestLevel', target:10 },
+  { id:'level15', icon:'🌠', name:'ぐんぐん成長', desc:'レベル15になる', key:'bestLevel', target:15 },
+  { id:'level20', icon:'🌟', name:'きらめくボング', desc:'レベル20になる', key:'bestLevel', target:20 },
+  { id:'level30', icon:'💫', name:'伝説の煙', desc:'レベル30になる', key:'bestLevel', target:30 },
+  { cat:'💥 コンボ', id:'combo25', icon:'💨', name:'25コンボ！', desc:'コンボを25までつなげる', key:'bestCombo', target:25 },
+  { id:'combo50', icon:'💥', name:'50コンボ！', desc:'コンボを50までつなげる', key:'bestCombo', target:50 },
+  { id:'combo100', icon:'🔥', name:'100コンボ！', desc:'コンボを100までつなげる', key:'bestCombo', target:100 },
+  { id:'combo150', icon:'⚡', name:'150コンボ！！', desc:'コンボを150までつなげる', key:'bestCombo', target:150 },
+  { id:'combo200', icon:'🌈', name:'200コンボ！！', desc:'コンボを200までつなげる', key:'bestCombo', target:200 },
+  { cat:'🏆 スコア（1プレイ）', id:'score10k', icon:'🎯', name:'スコア1万点', desc:'1プレイで10,000点を取る', key:'bestScore', target:10000 },
+  { id:'score50k', icon:'🏆', name:'スコア5万点', desc:'1プレイで50,000点を取る', key:'bestScore', target:50000 },
+  { id:'score100k', icon:'🎖️', name:'スコア10万点', desc:'1プレイで100,000点を取る', key:'bestScore', target:100000 },
+  { id:'score200k', icon:'🥇', name:'スコア20万点', desc:'1プレイで200,000点を取る', key:'bestScore', target:200000 },
+  { id:'score500k', icon:'💎', name:'スコア50万点', desc:'1プレイで500,000点を取る', key:'bestScore', target:500000 },
+  { id:'score1m', icon:'👑', name:'スコア100万点', desc:'1プレイで1,000,000点を取る', key:'bestScore', target:1000000 },
+  { cat:'🌿 浄化・ボス', id:'kills100', icon:'🌿', name:'浄化デビュー', desc:'敵を累計100体浄化する', key:'kills', target:100 },
+  { id:'kills500', icon:'💨', name:'モクモク浄化隊', desc:'敵を累計500体浄化する', key:'kills', target:500 },
   { id:'kills1000', icon:'🍕', name:'浄化マニア', desc:'敵を累計1,000体浄化する', key:'kills', target:1000 },
+  { id:'kills2500', icon:'🌈', name:'浄化の嵐', desc:'敵を累計2,500体浄化する', key:'kills', target:2500 },
   { id:'kills5000', icon:'🕊️', name:'平和の使者', desc:'敵を累計5,000体浄化する', key:'kills', target:5000 },
-  { id:'boss1', icon:'🚨', name:'はじめてのボス撃破', desc:'ボスを1体倒す', key:'boss', target:1 },
-  { id:'boss10', icon:'😎', name:'ボスハンター', desc:'ボスを累計10体倒す', key:'boss', target:10 },
-  { id:'items25', icon:'🎁', name:'アイテムコレクター', desc:'アイテムを累計25個取る', key:'items', target:25 },
+  { id:'kills10000', icon:'☮️', name:'愛と平和の化身', desc:'敵を累計10,000体浄化する', key:'kills', target:10000 },
+  { id:'elite25', icon:'🦍', name:'大物キラー', desc:'エリート敵を累計25体倒す', key:'eliteKills', target:25 },
+  { id:'boss1', icon:'🚨', name:'はじめてのボス撃破', desc:'ボスを1体倒す', key:'bossKills', target:1 },
+  { id:'boss5', icon:'🚓', name:'ボス慣れしてきた', desc:'ボスを累計5体倒す', key:'bossKills', target:5 },
+  { id:'boss10', icon:'😎', name:'ボスハンター', desc:'ボスを累計10体倒す', key:'bossKills', target:10 },
+  { id:'boss25', icon:'🏅', name:'ボスの天敵', desc:'ボスを累計25体倒す', key:'bossKills', target:25 },
+  { cat:'🎁 アイテム・飴', id:'items25', icon:'🎁', name:'アイテムコレクター', desc:'アイテムを累計25個取る', key:'items', target:25 },
+  { id:'items50', icon:'🎒', name:'アイテム集め上手', desc:'アイテムを累計50個取る', key:'items', target:50 },
   { id:'items100', icon:'🧸', name:'アイテム大好き', desc:'アイテムを累計100個取る', key:'items', target:100 },
-  { id:'spec5', icon:'💫', name:'特殊能力マスター', desc:'特殊能力を1つLv5まで育てる', key:'spec', target:5 },
-  { id:'hard10', icon:'🔥', name:'Hardでも止まらない', desc:'HardでSTAGE 10に到達する', key:'hardStage', target:10 },
-  { id:'nightmare5', icon:'💀', name:'悪夢を生き延びて', desc:'NightmareでSTAGE 5に到達する', key:'nightmareStage', target:5 },
-  { id:'nodamage', icon:'🕶️', name:'無傷クリア', desc:'1ステージをダメージなしでクリアする', key:'nodamage', target:1 },
-  { id:'comeback', icon:'💚', name:'逆転の回復', desc:'HPが1/4以下になってから、半分以上まで回復する', key:'comeback', target:1 }
+  { id:'items250', icon:'🌟', name:'アイテムマグネット', desc:'アイテムを累計250個取る', key:'items', target:250 },
+  { id:'candy500', icon:'🍬', name:'飴ちゃん500個', desc:'経験値の飴を累計500個集める', key:'candies', target:500 },
+  { id:'candy2000', icon:'🍭', name:'飴ちゃん2,000個', desc:'経験値の飴を累計2,000個集める', key:'candies', target:2000 },
+  { cat:'💫 特殊能力', id:'spec3', icon:'✨', name:'特殊能力はじめました', desc:'特殊能力を1つLv3まで育てる', key:'maxSpecLv', target:3 },
+  { id:'spec5', icon:'💫', name:'特殊能力マスター', desc:'特殊能力を1つLv5まで育てる', key:'maxSpecLv', target:5 },
+  { id:'specKinds3', icon:'🎨', name:'三種の神器', desc:'1プレイで特殊能力を3種類覚える', key:'bestSpecKinds', target:3 },
+  { id:'specKinds6', icon:'🌈', name:'全部入り！', desc:'1プレイで特殊能力を6種類全部覚える', key:'bestSpecKinds', target:6 },
+  { cat:'🎚️ 難易度別到達', id:'hard10', icon:'🔥', name:'Hardでも止まらない', desc:'HardでSTAGE 10に到達する', key:'diff:hard', target:10 },
+  { id:'extreme5', icon:'☠️', name:'Extremeを生き延びて', desc:'ExtremeでSTAGE 5に到達する', key:'diff:extreme', target:5 },
+  { id:'extreme10', icon:'🌋', name:'Extremeの覇者', desc:'ExtremeでSTAGE 10に到達する', key:'diff:extreme', target:10 },
+  { id:'nightmare3', icon:'💀', name:'悪夢のはじまり', desc:'NightmareでSTAGE 3に到達する', key:'diff:nightmare', target:3 },
+  { id:'nightmare5', icon:'👹', name:'悪夢を生き延びて', desc:'NightmareでSTAGE 5に到達する', key:'diff:nightmare', target:5 },
+  { id:'nightmare10', icon:'😈', name:'悪夢の支配者', desc:'NightmareでSTAGE 10に到達する', key:'diff:nightmare', target:10 },
+  { cat:'💚 無傷・回復', id:'nodamage', icon:'🕶️', name:'無傷クリア', desc:'1ステージをダメージなしでクリアする', key:'noDamage', target:1 },
+  { id:'nodamage5', icon:'💎', name:'無傷クリア×5', desc:'ダメージなしクリアを累計5回する', key:'noDamage', target:5 },
+  { id:'comeback', icon:'💚', name:'逆転の回復', desc:'HPが1/4以下になってから、半分以上まで回復する', key:'comeback', target:1 },
+  { id:'cookie10', icon:'🍪', name:'クッキー大好き', desc:'クッキーを累計10個食べる', key:'cookies', target:10 },
+  { id:'skull5', icon:'💀', name:'スカルアーマー使い', desc:'デッドスカルを累計5個取る', key:'skulls', target:5 },
+  { cat:'🎮 プレイ記録', id:'plays10', icon:'🎮', name:'常連さん', desc:'累計10回プレイする', key:'plays', target:10 },
+  { id:'plays50', icon:'🕹️', name:'ボング中毒', desc:'累計50回プレイする', key:'plays', target:50 },
+  { id:'time30m', icon:'⏰', name:'30分の冒険', desc:'累計30分プレイする', key:'playSec', target:1800 },
+  { id:'time2h', icon:'🌙', name:'2時間の冒険', desc:'累計2時間プレイする', key:'playSec', target:7200 }
 ];
+var ACH_STAT_KEYS = ['kills','bossKills','items','candies','cookies','skulls','eliteKills',
+  'plays','playSec','bestStage','bestLevel','bestCombo','bestScore','maxSpecLv',
+  'bestSpecKinds','noDamage','comeback'];
+function freshAchStats(){
+  var st = { diffStage:{} };
+  ACH_STAT_KEYS.forEach(function(k){ st[k] = 0; });
+  DIFF_IDS.forEach(function(id){ st.diffStage[id] = 0; });
+  return st;
+}
 var achUnlocked = {};
-var achStats = { kills:0, bossKills:0, items:0, bestStage:0, bestLevel:0, bestCombo:0,
-                 bestScore:0, maxSpecLv:0, noDamage:0, comeback:0, diffStage:{} };
-DIFF_IDS.forEach(function(id){ achStats.diffStage[id] = 0; });
+var achStats = freshAchStats();
 (function loadAchievements(){
+  var raw = storeGet('bong2_ach_v2'), migrating = false;
+  if (!raw) { raw = storeGet('bong2_ach_v1'); migrating = !!raw; }
+  var hadData = !!raw;
   try {
-    var raw = storeGet('bong2_ach_v1');
     if (raw) {
       var obj = JSON.parse(raw);
       if (obj && obj.unlocked) achUnlocked = obj.unlocked;
       if (obj && obj.stats) {
         var st = obj.stats;
-        ['kills','bossKills','items','bestStage','bestLevel','bestCombo','bestScore','maxSpecLv','noDamage','comeback']
-          .forEach(function(k){ if (typeof st[k] === 'number') achStats[k] = st[k]; });
+        ACH_STAT_KEYS.forEach(function(k){ if (typeof st[k] === 'number') achStats[k] = st[k]; });
         if (st.diffStage) DIFF_IDS.forEach(function(id){
-          if (typeof st.diffStage[id] === 'number') achStats.diffStage[id] = st.diffStage[id];
+          var srcId = (migrating && id === 'extreme') ? 'nightmare'
+                    : (migrating && id === 'nightmare') ? null : id;
+          if (srcId && typeof st.diffStage[srcId] === 'number') achStats.diffStage[id] = st.diffStage[srcId];
         });
+      }
+      if (migrating) {
+        /* the old Nightmare-stage achievement is now the Extreme one */
+        if (achUnlocked.nightmare5 && !achUnlocked.extreme5) achUnlocked.extreme5 = achUnlocked.nightmare5;
+        delete achUnlocked.nightmare5;
       }
     }
   } catch(e){}
-  /* fold in the existing best records (retroactive unlock source) */
-  DIFF_IDS.forEach(function(id){
-    var b = bests[id];
-    achStats.bestStage = Math.max(achStats.bestStage, b.stage|0);
-    achStats.bestLevel = Math.max(achStats.bestLevel, b.level|0);
-    achStats.bestCombo = Math.max(achStats.bestCombo, b.combo|0);
-    achStats.bestScore = Math.max(achStats.bestScore, b.score|0);
-    achStats.diffStage[id] = Math.max(achStats.diffStage[id], b.stage|0);
-  });
+  if (!hadData) {
+    /* first run with achievements: fold in the existing best records
+       (retroactive unlock source). Skipped when data exists so that an
+       achievement reset is not undone by the high-score records. */
+    DIFF_IDS.forEach(function(id){
+      var b = bests[id];
+      achStats.bestStage = Math.max(achStats.bestStage, b.stage|0);
+      achStats.bestLevel = Math.max(achStats.bestLevel, b.level|0);
+      achStats.bestCombo = Math.max(achStats.bestCombo, b.combo|0);
+      achStats.bestScore = Math.max(achStats.bestScore, b.score|0);
+      achStats.diffStage[id] = Math.max(achStats.diffStage[id], b.stage|0);
+    });
+  }
 })();
 var achLastSave = 0;
 function saveAchievements(force){
   var now = Date.now();
   if (!force && now - achLastSave < 1500) return; /* counters tick often; don't hammer storage */
   achLastSave = now;
-  storeSet('bong2_ach_v1', JSON.stringify({ unlocked:achUnlocked, stats:achStats }));
+  storeSet('bong2_ach_v2', JSON.stringify({ unlocked:achUnlocked, stats:achStats }));
 }
 function syncAchStats(){
   if (typeof G === 'undefined' || !G) return;
@@ -694,24 +785,16 @@ function syncAchStats(){
   achStats.bestCombo = Math.max(achStats.bestCombo, G.maxCombo, G.combo);
   achStats.bestScore = Math.max(achStats.bestScore, G.score);
   achStats.diffStage[G.diffId] = Math.max(achStats.diffStage[G.diffId]|0, G.stage);
-  for (var k in G.specials) achStats.maxSpecLv = Math.max(achStats.maxSpecLv, G.specials[k].lv);
+  var kinds = 0;
+  for (var k in G.specials) {
+    achStats.maxSpecLv = Math.max(achStats.maxSpecLv, G.specials[k].lv);
+    if (G.specials[k].lv > 0) kinds++;
+  }
+  achStats.bestSpecKinds = Math.max(achStats.bestSpecKinds, kinds);
 }
 function achValue(def){
-  switch (def.key) {
-    case 'stage': return achStats.bestStage;
-    case 'level': return achStats.bestLevel;
-    case 'combo': return achStats.bestCombo;
-    case 'score': return achStats.bestScore;
-    case 'kills': return achStats.kills;
-    case 'boss': return achStats.bossKills;
-    case 'items': return achStats.items;
-    case 'spec': return achStats.maxSpecLv;
-    case 'hardStage': return achStats.diffStage.hard|0;
-    case 'nightmareStage': return achStats.diffStage.nightmare|0;
-    case 'nodamage': return achStats.noDamage;
-    case 'comeback': return achStats.comeback;
-  }
-  return 0;
+  if (def.key.indexOf('diff:') === 0) return achStats.diffStage[def.key.slice(5)]|0;
+  return achStats[def.key] || 0;
 }
 function achUnlockedCount(){
   return ACH_DEFS.filter(function(d){ return achUnlocked[d.id]; }).length;
@@ -759,19 +842,23 @@ function checkAchievements(silent){
 }
 function achProgressText(def){
   var v = Math.min(achValue(def), def.target);
-  if (def.key === 'stage' || def.key === 'hardStage' || def.key === 'nightmareStage')
-    return 'STAGE ' + v + ' / ' + def.target;
-  if (def.key === 'level' || def.key === 'spec') return 'Lv' + v + ' / Lv' + def.target;
+  if (def.key === 'bestStage' || def.key.indexOf('diff:') === 0)
+    return 'STAGE ' + Math.floor(v) + ' / ' + def.target;
+  if (def.key === 'bestLevel' || def.key === 'maxSpecLv') return 'Lv' + Math.floor(v) + ' / Lv' + def.target;
+  if (def.key === 'bestSpecKinds') return Math.floor(v) + '種類 / ' + def.target + '種類';
+  if (def.key === 'playSec') return Math.floor(v/60) + '分 / ' + Math.floor(def.target/60) + '分';
   if (def.target === 1) return achUnlocked[def.id] ? '達成！' : '未達成';
-  return v.toLocaleString() + ' / ' + def.target.toLocaleString();
+  return Math.floor(v).toLocaleString() + ' / ' + def.target.toLocaleString();
 }
 function renderAchList(){
   document.getElementById('achCount').textContent =
     '解除済み ' + achUnlockedCount() + ' / ' + ACH_DEFS.length;
-  document.getElementById('achList').innerHTML = ACH_DEFS.map(function(def){
+  var html = '';
+  ACH_DEFS.forEach(function(def){
+    if (def.cat) html += '<div class="achCat">' + def.cat + '</div>';
     var un = !!achUnlocked[def.id];
     var pct = Math.min(100, achValue(def) / def.target * 100);
-    return '<div class="achRow ' + (un ? 'unlocked' : 'locked') + '">' +
+    html += '<div class="achRow ' + (un ? 'unlocked' : 'locked') + '">' +
       '<span class="aic">' + def.icon + '</span><span class="abody">' +
       '<span class="astate">' + (un ? '🏅 解除済み' : '🔒 未解除') + '</span>' +
       '<div class="aname">' + def.name + '</div>' +
@@ -780,18 +867,64 @@ function renderAchList(){
       '<div class="achProg">' + achProgressText(def) +
         (un ? '　' + fmtDate(achUnlocked[def.id]) + ' 解除' : '') + '</div>' +
       '</span></div>';
-  }).join('');
+  });
+  document.getElementById('achList').innerHTML = html;
+  updateAchResetBtn();
 }
 var achReturn = 'title';
 function openAchievements(from){
   achReturn = from;
+  disarmAchReset();
   syncAchStats();
   renderAchList();
   showOverlay('achOverlay');
 }
 function closeAchievements(){
+  disarmAchReset();
   showOverlay(achReturn === 'pause' ? 'pauseOverlay' : 'titleOverlay');
   renderAchButtons();
+}
+/* achievement reset: in-page two-tap confirmation (first tap asks,
+   second erases unlocks + cumulative counters; high scores stay) */
+var achResetArmed = false, achResetTimer = null;
+function achHasAnyData(){
+  if (achUnlockedCount() > 0) return true;
+  return ACH_STAT_KEYS.some(function(k){ return achStats[k] > 0; });
+}
+function updateAchResetBtn(){
+  var b = document.getElementById('achResetBtn');
+  if (!b || achResetArmed) return;
+  var has = achHasAnyData();
+  b.disabled = !has;
+  b.textContent = has ? '🗑️ 実績をリセット（解除 ' + achUnlockedCount() + ' / ' + ACH_DEFS.length + '）'
+                      : '実績はまだないよ';
+}
+function disarmAchReset(){
+  achResetArmed = false;
+  clearTimeout(achResetTimer);
+  var b = document.getElementById('achResetBtn');
+  if (b) b.classList.remove('armed');
+  updateAchResetBtn();
+}
+function onAchResetTap(){
+  var b = document.getElementById('achResetBtn');
+  if (!achResetArmed) {
+    achResetArmed = true;
+    b.classList.add('armed');
+    b.textContent = '⚠️ 本当に消す？ もう一度押すと実績の解除と累計記録が全部消えるよ';
+    achResetTimer = setTimeout(disarmAchReset, 4000);
+    return;
+  }
+  clearTimeout(achResetTimer);
+  achResetArmed = false;
+  b.classList.remove('armed');
+  achUnlocked = {};
+  achStats = freshAchStats();
+  achQueue.length = 0;
+  saveAchievements(true);
+  renderAchList();
+  renderAchButtons();
+  toast('🗑️ 実績をリセットしたよ');
 }
 /* retroactive unlocks from records that already exist */
 (function(){
@@ -802,6 +935,7 @@ function closeAchievements(){
       desc:'今までの記録から ' + retro + ' 個の実績が解除されたよ。実績一覧を見てみてね' });
   }, 700);
 })();
+
 
 /* ---------------- audio ----------------
    Pause strategy (the fix for "sound gone after pause"): pausing NEVER
@@ -1438,9 +1572,9 @@ function newGame(){
     diff:DIFFS[selectedDiff], diffId:selectedDiff,
     time:0, score:0, stage:1, kills:0, quota:quotaFor(1), phase:'wave', clearTimer:0,
     level:1, xp:0, xpNext:xpNeed(1), pendingLevels:0,
-    player:{ x:W/2, y:H-130, tx:W/2, ty:H-130, r:17, hp:100, maxHp:100, invuln:0, fireCd:0, tilt:0 },
+    player:{ x:W/2, y:H-130, tx:W/2, ty:H-130, r:17, hp:100, maxHp:100, armor:0, invuln:0, fireCd:0, tilt:0 }, /* armor: skull armor, capped at maxHp */
     stats:{ atk:1, defMul:1, speed:1, crit:0.05 }, /* defMul: damage taken multiplier (1 = no reduction) */
-    items:{ way:1, joint:0, cookie:0, bears:0, mushroom:0, rainbow:0, barrier:0 },
+    items:{ way:1, joint:0, cookie:0, skull:0, bears:0, mushroom:0, rainbow:0, barrier:0 },
     bullets:[], ebullets:[], enemies:[], orbs:[], drops:[], parts:[], texts:[],
     bombs:[], booms:[], queue:[], combo:0, comboT:0, maxCombo:0, hitstop:0, rushT:26,
     specials:{ shock:{lv:0,t:0}, homing:{lv:0,t:0}, bolt:{lv:0,t:0}, pizza:{lv:0,t:0}, magnet:{lv:0,t:0}, regen:{lv:0,t:0,acc:0} },
@@ -1510,6 +1644,12 @@ function updateHUD(){
   var p = G.player;
   $('hpFill').style.width = clamp(p.hp/p.maxHp*100,0,100) + '%';
   $('hpText').textContent = '❤️ HP ' + Math.ceil(Math.max(0,p.hp)) + ' / ' + p.maxHp;
+  /* skull armor gauge (blue, under HP); faint empty track at 0 so the
+     HUD never jumps when armor activates */
+  var armor = Math.max(0, p.armor||0);
+  $('armorFill').style.width = clamp(armor/p.maxHp*100,0,100) + '%';
+  $('armorText').textContent = 'スカルアーマー ' + Math.ceil(armor) + ' / ' + p.maxHp;
+  $('armorBarWrap').classList.toggle('on', armor>0);
   /* HP alerts: crossing to <=1/2 warns, <=1/4 alarms; healing back above
      a threshold re-arms that alert. The bar keeps blinking while low. */
   var frac = p.maxHp>0 ? p.hp/p.maxHp : 1;
@@ -1524,9 +1664,12 @@ function updateHUD(){
   if (frac <= 0.25 && p.hp > 0) G.wasCritical = true;
   else if (G.wasCritical && frac >= 0.5) {
     G.wasCritical = false;
-    achStats.comeback = 1;
+    achStats.comeback++;
     checkAchievements();
   }
+  var diffColors = { easy:'#7dff6a', normal:'#9be7ff', hard:'#ffb84d', extreme:'#ff8a3d', nightmare:'#ff5c7a' };
+  $('diffText').textContent = G.diff.icon + ' ' + G.diff.label;
+  $('diffText').style.color = diffColors[G.diffId] || '#fff';
   $('lvLabel').textContent = '⭐ Lv' + G.level;
   $('xpFill').style.width = clamp(G.xp/G.xpNext*100,0,100) + '%';
   $('stageText').textContent = 'STAGE ' + G.stage;
@@ -1554,6 +1697,7 @@ function statsHTML(){
     row('🏆 スコア', G.score.toLocaleString() + '点') +
     row('⭐ レベル', 'Lv' + G.level + '（EXP ' + G.xp + ' / ' + G.xpNext + '）') +
     row('❤️ HP', Math.ceil(Math.max(0,G.player.hp)) + ' / ' + G.player.maxHp) +
+    row('💀 スカルアーマー', (G.player.armor>0 ? Math.ceil(G.player.armor) + ' / ' + G.player.maxHp : 'なし')) +
     row('💨 攻撃力', '×' + s.atk.toFixed(2)) +
     row('🛡️ 防御力', '被ダメージ -' + Math.round((1-s.defMul)*100) + '%') +
     row('🏃 スピード', '×' + s.speed.toFixed(2)) +
@@ -1561,7 +1705,8 @@ function statsHTML(){
     head('✨ アイテムバフ') +
     row('🌿 リーフ（煙WAY）', it.way + ' / 5 WAY') +
     row('🚬 ジョイント（連射）', '×' + it.joint) +
-    row('🍪 クッキー（HP小回復）', '×' + it.cookie + '回取得') +
+    row('🍪 クッキー（HP全回復）', '×' + it.cookie + '回取得') +
+    row('💀 デッドスカル（全回復＋アーマー）', '×' + it.skull + '回取得') +
     row('🧸 デッドベア（子機）', it.bears + ' / 2体') +
     row('🍄 キノコ（貫通煙）', left(it.mushroom)) +
     row('🌈 虹（レインボー煙）', left(it.rainbow)) +
@@ -1579,6 +1724,8 @@ function startGame(){
   audioToastShown = false;
   G = null; /* so quotaFor() reads the selected difficulty */
   G = newGame();
+  achStats.plays++;
+  checkAchievements();
   state = 'playing';
   restartMusicScheduler();
   syncSoundUI();
@@ -1756,11 +1903,13 @@ SPEC_DEFS.forEach(function(d){
   });
 });
 function heal(n){
+  var before = G.player.hp;
   G.player.hp = Math.min(G.player.maxHp, G.player.hp + n);
-  addText(G.player.x, G.player.y-34, '+' + Math.round(n), '#7dff6a', 17);
+  if (G.player.hp - before >= 0.5)
+    addText(G.player.x, G.player.y-34, '+' + Math.round(G.player.hp - before), '#7dff6a', 17);
   if (G.wasCritical && G.player.hp >= G.player.maxHp * 0.5) {
     G.wasCritical = false;
-    achStats.comeback = 1;
+    achStats.comeback++;
   }
   checkAchievements();
 }
@@ -2028,12 +2177,25 @@ function damagePlayer(raw){
   var p = G.player;
   if (p.invuln>0 || G.items.barrier>0 || state!=='playing') return;
   var dmg = Math.max(1, raw * G.stats.defMul); /* defense choice: -12% per pick, multiplicative */
-  p.hp -= dmg;
-  G.stageDamage = true;
+  /* skull armor takes the hit first; only the overflow reaches HP.
+     A fully absorbed hit costs no HP, so the no-damage clear survives. */
+  var absorbed = Math.min(Math.max(0, p.armor||0), dmg);
+  if (absorbed > 0) p.armor -= absorbed;
+  var hpDmg = dmg - absorbed;
+  p.hp -= hpDmg;
+  if (hpDmg > 0) G.stageDamage = true;
   p.invuln = 0.95;
   G.shake = Math.max(G.shake, 7);
-  G.flash = 0.35; G.flashColor = '255,40,80';
-  addText(p.x, p.y-36, '-'+Math.round(dmg), '#ff6b8a', 18);
+  G.flash = 0.35; G.flashColor = hpDmg>0 ? '255,40,80' : '56,189,248';
+  if (absorbed > 0 && hpDmg > 0) {
+    addText(p.x, p.y-52, '💀 -'+Math.round(absorbed), '#7dd3fc', 16);
+    addText(p.x, p.y-32, '-'+Math.round(hpDmg), '#ff6b8a', 18);
+  } else if (absorbed > 0) {
+    addText(p.x, p.y-36, '💀 -'+Math.round(absorbed), '#7dd3fc', 18);
+    if (p.armor <= 0) toast('💀 スカルアーマー破壊！');
+  } else {
+    addText(p.x, p.y-36, '-'+Math.round(dmg), '#ff6b8a', 18);
+  }
   explode(p.x, p.y, 12, 340);
   if (G.ouchCd<=0){ G.ouchT = 0.85; G.ouchCd = 1.35; sfx('ouch'); }
   else sfx('hurt');
@@ -2042,6 +2204,7 @@ function damagePlayer(raw){
 }
 function killEnemy(e, byPizza){
   achStats.kills++;
+  if (e.type === 'elite') achStats.eliteKills++;
   /* combo */
   G.combo++; G.comboT=3.0;
   if(G.combo>G.maxCombo) G.maxCombo=G.combo;
@@ -2059,7 +2222,8 @@ function killEnemy(e, byPizza){
     for(var i=0;i<2;i++){ var c=spawnEnemy('swarm', e.x+(i===0?-18:18), e.y); c.vx=(i===0?-70:70); }
   }
   if(!byPizza){
-    var chance=e.type==='elite'?1:(e.type==='tank'?0.42:0.04+Math.min(0.04,G.stage*0.002));
+    /* item drop rate raised overall, every difficulty */
+    var chance=e.type==='elite'?1:(e.type==='tank'?0.7:0.09+Math.min(0.06,G.stage*0.003));
     if(Math.random()<chance) dropItem(e.x, e.y);
   }
   /* chain explosion: big kills + combo milestones detonate neighbours;
@@ -2081,7 +2245,7 @@ function killEnemy(e, byPizza){
 function killBoss(){
   var b = G.boss;
   achStats.bossKills++;
-  if (!G.stageDamage) achStats.noDamage = 1;
+  if (!G.stageDamage) achStats.noDamage++;
   var bonus = addScore(b.score);
   explode(b.x, b.y, 90, b.kind==='police'?215:315, true);
   explode(b.x, b.y, 50, 55, true);
@@ -2108,16 +2272,25 @@ function applyItem(d){
   if (d.id==='leaf'){ it.way=Math.min(5,it.way+1); toast('🌿 リーフ！ 煙 '+it.way+'WAY'); }
   else if (d.id==='joint'){ it.joint++; toast('🚬 ジョイント！ 連射アップ'); }
   else if (d.id==='cookie'){
-    /* small heal: 10% of max HP */
-    it.cookie++;
-    heal(G.player.maxHp*0.10);
-    toast('🍪 クッキー！ HP小回復');
+    /* full heal */
+    it.cookie++; achStats.cookies++;
+    heal(G.player.maxHp - G.player.hp);
+    toast('🍪 クッキー！ HP全回復');
   }
   else if (d.id==='mushroom'){ it.mushroom=9; toast('🍄 キノコ！ 貫通巨大煙弾'); }
   else if (d.id==='rainbow'){ it.rainbow=9; toast('🌈 虹！ レインボー煙'); }
   else if (d.id==='glasses'){ it.barrier=7; toast('🕶️ サングラス！ バリア展開'); }
   else if (d.id==='bear'){ it.bears=Math.min(2,it.bears+1); toast('🧸 デッドベア参戦！（'+it.bears+'体）'); }
-  else if (d.id==='skull'){ heal(G.player.maxHp - G.player.hp); toast('💀 デッドスカル！ HP全回復'); }
+  else if (d.id==='skull'){
+    /* full heal + skull armor: armor equal to max HP, refilled to the
+       cap on repeat pickups (never stacked past max HP) */
+    it.skull++; achStats.skulls++;
+    heal(G.player.maxHp - G.player.hp);
+    G.player.armor = G.player.maxHp;
+    ringBurst(G.player.x, G.player.y, 205, 92);
+    addText(G.player.x, G.player.y-58, '💀 スカルアーマー！', '#7dd3fc', 19);
+    toast('💀 デッドスカル！ HP全回復＋スカルアーマー');
+  }
   else if (d.id==='pizza'){
     var pizzaBonus = addScore(1000);
     G.ebullets.length = 0;
@@ -2388,6 +2561,7 @@ function update(dt){
   if (G.shake>0) G.shake = Math.max(0, G.shake - dt*30);
   if (G.flash>0) G.flash = Math.max(0, G.flash - dt*1.6);
   if (state !== 'playing') return;
+  achStats.playSec += dt;
 
   if (G.hintT>0){ G.hintT-=dt; if (G.hintT<=0) $('hint').classList.remove('show'); }
   if (G.combo>0){ G.comboT-=dt; if(G.comboT<=0) G.combo=0; }
@@ -2709,7 +2883,7 @@ function update(dt){
       o.vy += (p.y-o.y)/d * pull * dt * 3.4;
     } else { o.vx *= 0.94; o.vy += (112 - o.vy) * Math.min(1, dt*1.8); }
     o.x += o.vx*dt; o.y += o.vy*dt;
-    if (d2 < 32*32){ xpGain += o.val; sfx('xp'); explode(o.x,o.y,3,o.val>=10?48:(o.val>=5?198:330)); return false; }
+    if (d2 < 32*32){ xpGain += o.val; achStats.candies++; sfx('xp'); explode(o.x,o.y,3,o.val>=10?48:(o.val>=5?198:330)); return false; }
     return o.y < H+44;
   });
   if (xpGain>0) gainXP(xpGain);
@@ -2859,6 +3033,15 @@ function drawPlayer(){
     circle(-10,-12,2.8,'#ffd6ec'); circle(10,-12,2.8,'#ffd6ec');
     ctx.font='14px serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
     ctx.fillText('💀',0,1);
+    ctx.restore();
+  }
+  /* skull armor: blue dashed ring while armor remains */
+  if (p.armor>0){
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, 34+Math.sin(t*5)*2, 0, Math.PI*2);
+    ctx.strokeStyle = 'rgba(56,189,248,0.9)';
+    ctx.lineWidth = 3.5; ctx.setLineDash([9,6]); ctx.lineDashOffset = -t*26; ctx.stroke();
     ctx.restore();
   }
   /* barrier */
@@ -3265,6 +3448,7 @@ $('pauseTitleBtn').addEventListener('click', toTitle);
 $('titleAchBtn').addEventListener('click', function(){ reviveAudio(true, true); openAchievements('title'); });
 $('pauseAchBtn').addEventListener('click', function(){ reviveAudio(true, true); openAchievements('pause'); });
 $('achCloseBtn').addEventListener('click', function(){ reviveAudio(true, true); closeAchievements(); });
+$('achResetBtn').addEventListener('click', function(){ reviveAudio(true, true); onAchResetTap(); });
 $('overTitleBtn').addEventListener('click', toTitle);
 $('soundBtn').addEventListener('click', function(){ setSound(!soundOn); });
 ['titleResetBtn','pauseResetBtn','overResetBtn'].forEach(function(id){
